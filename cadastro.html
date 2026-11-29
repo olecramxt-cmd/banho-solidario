@@ -2,9 +2,9 @@
 <!-- QUADRO DE CONTROLE DE VERSÃO - SISTEMAS iPeC                                   -->
 <!-- ============================================================================== -->
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.                         -->
-<!-- Programa: cadastro.html. Versão do Módulo: v.3.0.005                           -->
-<!-- Data de atualização: 20/11/2026 - 09:17                                        -->
-<!-- Descrição: Cadastro com validação centralizada de acesso e permissão 2.1.      -->
+<!-- Programa: cadastro.html. Versão do Módulo: v.3.0.006                           -->
+<!-- Data de atualização: 29/11/2026 - 00:17                                        -->
+<!-- Descrição: Todos os campos de texto em CAIXA ALTA na tela e no envio.         -->
 <!-- ============================================================================== -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -49,6 +49,8 @@
         .form-group { display: flex; flex-direction: column; }
         .form-group label { font-weight: 600; margin-bottom: 5px; font-size: 14px; }
         .form-group input, .form-group select { padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; }
+        .form-group input[type="text"], .form-group input[type="search"] { text-transform: uppercase; }
+        .form-group input::placeholder { text-transform: none; }
         .section-title { grid-column: 1 / -1; font-size: 1.1rem; color: var(--primary-dark); border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; margin-top: 15px; margin-bottom: 10px; font-weight: 700; }
         .actions-bar { margin-top: 30px; display: flex; justify-content: space-between; align-items: center; grid-column: 1 / -1; }
         .btn { background-color: var(--primary-color); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 16px; transition: background 0.2s; }
@@ -310,6 +312,31 @@
     </div>
 
     <script>
+        function aplicarCaixaAltaNosCamposTexto() {
+            const camposTexto = document.querySelectorAll('#formCadastro input[type="text"], #formCadastro input[type="search"]');
+            camposTexto.forEach(campo => {
+                if (campo.value) {
+                    campo.value = campo.value.toUpperCase();
+                }
+                campo.addEventListener('input', function() {
+                    const inicio = this.selectionStart;
+                    const fim = this.selectionEnd;
+                    const maiusculo = this.value.toUpperCase();
+                    if (this.value !== maiusculo) {
+                        this.value = maiusculo;
+                        if (typeof inicio === "number" && typeof fim === "number") {
+                            this.setSelectionRange(inicio, fim);
+                        }
+                    }
+                });
+            });
+        }
+
+        function obterValorMaiusculo(id) {
+            const el = document.getElementById(id);
+            return el ? String(el.value || "").toUpperCase() : "";
+        }
+
         document.addEventListener("DOMContentLoaded", function() {
             if (typeof PBS_ACESSO !== "undefined") {
                 PBS_ACESSO.vincularMenu();
@@ -320,6 +347,8 @@
             if (inputDataReg && !inputDataReg.value) {
                 inputDataReg.value = hojeStr;
             }
+
+            aplicarCaixaAltaNosCamposTexto();
         });
 
         function calcularIdadeDetalhada() {
@@ -330,7 +359,7 @@
             const hoje = new Date();
             const nascimento = new Date(dataNascStr);
             if (nascimento > hoje) {
-                inputIdade.value = "Data futura inválida";
+                inputIdade.value = "DATA FUTURA INVÁLIDA";
                 return;
             }
 
@@ -353,7 +382,7 @@
             if (meses > 0) resultado += `${resultado ? ', ' : ''}${meses} mes${meses > 1 ? 'es' : 'e'}`;
             if (dias > 0 || !resultado) resultado += `${resultado ? ' e ' : ''}${dias} dia${dias > 1 ? 's' : ''}`;
 
-            inputIdade.value = resultado;
+            inputIdade.value = resultado.toUpperCase();
         }
 
         function validarCpfDigitado(cpfStr) {
@@ -450,6 +479,7 @@
 
         function salvarNovoCadastro(event) {
             event.preventDefault();
+            aplicarCaixaAltaNosCamposTexto();
             const statusDiv = document.getElementById('mensagemStatus');
             const btnSubmit = document.querySelector('button[type="submit"]');
 
@@ -461,40 +491,40 @@
             const payload = {
                 action: "inserirTriagem",
                 dataRegistro: document.getElementById('dataRegistro').value,
-                nomeCompleto: document.getElementById('nomeCompleto').value,
-                nomeSocial: document.getElementById('nomeSocial').value,
+                nomeCompleto: obterValorMaiusculo('nomeCompleto'),
+                nomeSocial: obterValorMaiusculo('nomeSocial'),
                 dataNascimento: document.getElementById('dataNascimento').value,
-                idade: document.getElementById('idade').value,
+                idade: obterValorMaiusculo('idade'),
                 sexo: document.getElementById('sexo').value,
                 escolaridade: document.getElementById('escolaridade').value,
-                naturalidade: document.getElementById('naturalidade').value,
-                ufNaturalidade: document.getElementById('ufNaturalidade').value,
-                rg: document.getElementById('rg').value,
-                cpf: document.getElementById('cpf').value,
-                cartaoSus: document.getElementById('cartaoSus').value,                
+                naturalidade: obterValorMaiusculo('naturalidade'),
+                ufNaturalidade: obterValorMaiusculo('ufNaturalidade'),
+                rg: obterValorMaiusculo('rg'),
+                cpf: obterValorMaiusculo('cpf'),
+                cartaoSus: obterValorMaiusculo('cartaoSus'),                
                 corRaca: document.getElementById('corRaca').value,
-                telefoneContato: document.getElementById('telefoneContato').value,
-                filiacaoMae: document.getElementById('filiacaoMae').value,
-                filiacaoPai: document.getElementById('filiacaoPai').value,
-                endereco: document.getElementById('endereco').value,
-                cidade: document.getElementById('cidade').value,
-                telefone: document.getElementById('telefone').value,
+                telefoneContato: obterValorMaiusculo('telefoneContato'),
+                filiacaoMae: obterValorMaiusculo('filiacaoMae'),
+                filiacaoPai: obterValorMaiusculo('filiacaoPai'),
+                endereco: obterValorMaiusculo('endereco'),
+                cidade: obterValorMaiusculo('cidade'),
+                telefone: obterValorMaiusculo('telefone'),
                 residenciaUnaí: document.getElementById('residenciaUnaí').value,
                 tipoUsuario: document.getElementById('tipoUsuario').value,
                 tempoRua: document.getElementById('tempoRua').value,
                 tempoUnaí: document.getElementById('tempoUnaí').value,
                 motivosPermanencia: document.getElementById('motivosPermanencia').value,
-                outrosMotivos: document.getElementById('outrosMotivos').value,
+                outrosMotivos: obterValorMaiusculo('outrosMotivos'),
                 passouAtendimento: document.getElementById('passouAtendimento').value,
                 recebeAuxilio: document.getElementById('recebeAuxilio').value,
-                qualBeneficio: document.getElementById('qualBeneficio').value,
+                qualBeneficio: obterValorMaiusculo('qualBeneficio'),
                 possuiDocumentos: document.getElementById('possuiDocumentos').value,
-                documentosFaltam: document.getElementById('documentosFaltam').value,
+                documentosFaltam: obterValorMaiusculo('documentosFaltam'),
                 carteiraTrabalho: document.getElementById('carteiraTrabalho').value,
-                foto: document.getElementById('foto').value,
+                foto: obterValorMaiusculo('foto'),
                 status: "Ativo",
-                operador: operadorLogado,
-                observacoes: document.getElementById('observacoes').value
+                operador: String(operadorLogado || "").toUpperCase(),
+                observacoes: obterValorMaiusculo('observacoes')
             };
 
             statusDiv.style.color = "#0284c7";
@@ -521,6 +551,7 @@
                     const hojeStr = new Date().toISOString().split('T')[0];
                     const inputDataReg = document.getElementById('dataRegistro');
                     if (inputDataReg) inputDataReg.value = hojeStr;
+                    aplicarCaixaAltaNosCamposTexto();
 
                     setTimeout(() => { statusDiv.innerText = ""; }, 4000);
                 } else {
@@ -568,7 +599,7 @@
                 );
 
                 if (encontrado && encontrado.microrregiao && encontrado.microrregiao.mesorregiao && encontrado.microrregiao.mesorregiao.UF) {
-                    ufInput.value = encontrado.microrregiao.mesorregiao.UF.sigla;
+                    ufInput.value = String(encontrado.microrregiao.mesorregiao.UF.sigla || "").toUpperCase();
                 }
             } catch (error) {
                 console.error("Erro ao buscar UF no IBGE:", error);
