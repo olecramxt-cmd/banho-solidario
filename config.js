@@ -22,6 +22,7 @@ const PBS_ACESSO = (function () {
         "relatorios.html": { cod: "3.2", nome: "3.2 - Relatórios & Fichas" },
         "ficha_impressao.html": { cod: "3.2", nome: "3.2 - Relatórios & Fichas" },
         "painel_pop_rua_v2.html": { cod: "3.3", nome: "3.3 - Painel POP-RUA / Vulnerabilidade" },
+        "frequencia_assistidos.html": { cod: "3.4", nome: "3.4 - Frequência por Assistido" },
         "admin.html": { cod: "4.1", nome: "4.1 - Painel Administrativo" }
     };
 
