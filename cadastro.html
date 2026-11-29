@@ -2,9 +2,10 @@
 <!-- QUADRO DE CONTROLE DE VERSÃO - SISTEMAS iPeC                                   -->
 <!-- ============================================================================== -->
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.                         -->
-<!-- Programa: cadastro.html. Versão do Módulo: v.3.0.006                           -->
-<!-- Data de atualização: 29/11/2026 - 00:17                                        -->
-<!-- Descrição: Todos os campos de texto em CAIXA ALTA na tela e no envio.         -->
+<!-- Programa: cadastro.html. Versão do Módulo: v.3.0.007                           -->
+<!-- Data de atualização: 29/11/2026 - 00:55                                        -->
+<!-- Descrição: Botão Imprimir Cadastro após salvar, alerta de pré-requisito,       -->
+<!--            manutenção dos dados para impressão e opção de limpar sem imprimir. -->
 <!-- ============================================================================== -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -52,13 +53,53 @@
         .form-group input[type="text"], .form-group input[type="search"] { text-transform: uppercase; }
         .form-group input::placeholder { text-transform: none; }
         .section-title { grid-column: 1 / -1; font-size: 1.1rem; color: var(--primary-dark); border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; margin-top: 15px; margin-bottom: 10px; font-weight: 700; }
-        .actions-bar { margin-top: 30px; display: flex; justify-content: space-between; align-items: center; grid-column: 1 / -1; }
-        .btn { background-color: var(--primary-color); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 16px; transition: background 0.2s; }
-        .btn:hover { background-color: var(--primary-dark); }
+        .actions-bar { margin-top: 30px; display: flex; justify-content: space-between; align-items: center; grid-column: 1 / -1; gap: 12px; flex-wrap: wrap; }
+        .btn { background-color: var(--primary-color); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 16px; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn:hover:not(:disabled) { background-color: var(--primary-dark); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
         .btn-success { background-color: var(--success-color); }
-        .btn-success:hover { background-color: #15803d; }
+        .btn-success:hover:not(:disabled) { background-color: #15803d; }
         .btn-danger { background-color: var(--danger-color); }
-        .btn-danger:hover { background-color: #b91c1c; }
+        .btn-danger:hover:not(:disabled) { background-color: #b91c1c; }
+        .btn-print-cadastro { background-color: #0369a1; font-size: 15px; padding: 11px 22px; border-radius: 8px; box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22); }
+        .btn-print-cadastro:hover:not(:disabled) { background-color: #075985; transform: translateY(-1px); }
+        .btn-limpar-cadastro { background-color: #475569; font-size: 14px; padding: 10px 18px; border-radius: 8px; }
+        .btn-limpar-cadastro:hover:not(:disabled) { background-color: #334155; }
+        .print-after-save-panel {
+            grid-column: 1 / -1;
+            margin-top: 14px;
+            padding: 16px 18px;
+            border-radius: 10px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            text-align: center;
+        }
+        .print-after-save-panel.pronto {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+        .alerta-impressao-cadastro {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0369a1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .print-after-save-panel.pronto .alerta-impressao-cadastro {
+            color: #15803d;
+        }
+        .print-after-save-botoes {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
         #mensagemStatus { text-align: center; margin-top: 15px; font-weight: bold; }
         .aviso-cpf-invalido { color: var(--danger-color); font-size: 12px; margin-top: 3px; display: none; font-weight: 600; }
 
@@ -80,6 +121,12 @@
             border-radius: 8px;
             border: 2px solid #dc2626;
             white-space: pre-line;
+        }
+
+        @media print {
+            body { background: #ffffff !important; }
+            .navbar, .side-menu, .menu-overlay, .actions-bar, .print-after-save-panel, #mensagemStatus, .no-print { display: none !important; }
+            .container { max-width: 100% !important; margin: 0 !important; padding: 10px !important; box-shadow: none !important; border-radius: 0 !important; }
         }
     </style>
 </head>
@@ -306,29 +353,149 @@
                     <button type="button" class="btn btn-danger" onclick="window.location.href='atendimentos.html'"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
                     <button type="submit" class="btn btn-success"><i class="fa-solid fa-user-plus"></i> Salvar Novo Cadastro</button>
                 </div>
+
+                <div id="painelImpressaoCadastro" class="print-after-save-panel">
+                    <div id="alertaImpressaoCadastro" class="alerta-impressao-cadastro">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Atenção: o cadastro só pode ser impresso depois de salvo.</span>
+                    </div>
+                    <div class="print-after-save-botoes">
+                        <button type="button" id="btnImprimirCadastro" class="btn btn-print-cadastro" disabled onclick="imprimirCadastroSalvo()">
+                            <i class="fa-solid fa-print"></i> Imprimir Cadastro
+                        </button>
+                        <button type="button" id="btnLimparSemImprimir" class="btn btn-limpar-cadastro" style="display: none;" onclick="limparCadastroSemImprimir()">
+                            <i class="fa-solid fa-eraser"></i> Limpar / Novo Cadastro (Não Imprimir Agora)
+                        </button>
+                    </div>
+                </div>
             </div>
         </form>
         <div id="mensagemStatus"></div>
     </div>
 
     <script>
+        const TITULO_PADRAO_CADASTRO = "SISTEMAS iPeC - Cadastro de Assistido / Banho Solidário";
+        let cadastroSalvoProntoParaImpressao = false;
+        let aguardandoLimpezaPosImpressao = false;
+
+        function atualizarEstadoImpressaoCadastro(salvo, mensagemExtra = "") {
+            cadastroSalvoProntoParaImpressao = Boolean(salvo);
+            const painel = document.getElementById('painelImpressaoCadastro');
+            const alerta = document.getElementById('alertaImpressaoCadastro');
+            const btnImprimir = document.getElementById('btnImprimirCadastro');
+            const btnLimpar = document.getElementById('btnLimparSemImprimir');
+
+            if (painel) {
+                painel.classList.toggle('pronto', cadastroSalvoProntoParaImpressao);
+            }
+            if (btnImprimir) {
+                btnImprimir.disabled = !cadastroSalvoProntoParaImpressao;
+            }
+            if (btnLimpar) {
+                btnLimpar.style.display = cadastroSalvoProntoParaImpressao ? 'inline-flex' : 'none';
+            }
+            if (alerta) {
+                if (cadastroSalvoProntoParaImpressao) {
+                    alerta.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${mensagemExtra || "Cadastro salvo! Os dados permanecem na tela para impressão. Após imprimir, a tela será limpa automaticamente — ou clique em Limpar caso não queira imprimir agora."}</span>`;
+                } else {
+                    alerta.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <span>${mensagemExtra || "Atenção: o cadastro só pode ser impresso depois de salvo."}</span>`;
+                }
+            }
+        }
+
+        function resetarFormularioCadastro() {
+            const form = document.getElementById('formCadastro');
+            if (form) form.reset();
+
+            const hojeStr = new Date().toISOString().split('T')[0];
+            const inputDataReg = document.getElementById('dataRegistro');
+            if (inputDataReg) inputDataReg.value = hojeStr;
+
+            const avisoCpf = document.getElementById('avisoCpf');
+            const avisoSus = document.getElementById('avisoSus');
+            if (avisoCpf) avisoCpf.style.display = 'none';
+            if (avisoSus) avisoSus.style.display = 'none';
+
+            document.title = TITULO_PADRAO_CADASTRO;
+            aguardandoLimpezaPosImpressao = false;
+            atualizarEstadoImpressaoCadastro(false);
+            aplicarCaixaAltaNosCamposTexto();
+        }
+
+        function limparCadastroSemImprimir() {
+            resetarFormularioCadastro();
+            const statusDiv = document.getElementById('mensagemStatus');
+            if (statusDiv) {
+                statusDiv.className = "";
+                statusDiv.style.color = "#0369a1";
+                statusDiv.innerText = "Cadastro encerrado sem impressão. Campos limpos para um novo registro.";
+                setTimeout(() => { statusDiv.innerText = ""; }, 3500);
+            }
+        }
+
+        function concluirLimpezaAposImpressao() {
+            if (!aguardandoLimpezaPosImpressao) return;
+            aguardandoLimpezaPosImpressao = false;
+            resetarFormularioCadastro();
+            const statusDiv = document.getElementById('mensagemStatus');
+            if (statusDiv) {
+                statusDiv.className = "";
+                statusDiv.style.color = "green";
+                statusDiv.innerText = "Impressão concluída e formulário limpo para o próximo cadastro.";
+                setTimeout(() => { statusDiv.innerText = ""; }, 4000);
+            }
+        }
+
+        function imprimirCadastroSalvo() {
+            if (!cadastroSalvoProntoParaImpressao) {
+                const statusDiv = document.getElementById('mensagemStatus');
+                if (statusDiv) {
+                    statusDiv.className = "";
+                    statusDiv.style.color = "#dc2626";
+                    statusDiv.innerText = "O cadastro só pode ser impresso depois de salvo.";
+                }
+                atualizarEstadoImpressaoCadastro(false, "Atenção: o cadastro só pode ser impresso depois de salvo.");
+                return;
+            }
+
+            const nomeAssistido = obterValorMaiusculo('nomeCompleto') || "ASSISTIDO";
+            document.title = `PBS-CADASTRO-${nomeAssistido}`;
+            aguardandoLimpezaPosImpressao = true;
+            window.print();
+        }
+
+        window.onafterprint = function() {
+            if (aguardandoLimpezaPosImpressao) {
+                setTimeout(concluirLimpezaAposImpressao, 250);
+            }
+        };
+
+        window.addEventListener('focus', function() {
+            if (aguardandoLimpezaPosImpressao) {
+                setTimeout(concluirLimpezaAposImpressao, 600);
+            }
+        });
+
         function aplicarCaixaAltaNosCamposTexto() {
             const camposTexto = document.querySelectorAll('#formCadastro input[type="text"], #formCadastro input[type="search"]');
             camposTexto.forEach(campo => {
                 if (campo.value) {
                     campo.value = campo.value.toUpperCase();
                 }
-                campo.addEventListener('input', function() {
-                    const inicio = this.selectionStart;
-                    const fim = this.selectionEnd;
-                    const maiusculo = this.value.toUpperCase();
-                    if (this.value !== maiusculo) {
-                        this.value = maiusculo;
-                        if (typeof inicio === "number" && typeof fim === "number") {
-                            this.setSelectionRange(inicio, fim);
+                if (!campo.dataset.upperBound) {
+                    campo.dataset.upperBound = "true";
+                    campo.addEventListener('input', function() {
+                        const inicio = this.selectionStart;
+                        const fim = this.selectionEnd;
+                        const maiusculo = this.value.toUpperCase();
+                        if (this.value !== maiusculo) {
+                            this.value = maiusculo;
+                            if (typeof inicio === "number" && typeof fim === "number") {
+                                this.setSelectionRange(inicio, fim);
+                            }
                         }
-                    }
-                });
+                    });
+                }
             });
         }
 
@@ -348,6 +515,21 @@
                 inputDataReg.value = hojeStr;
             }
 
+            const form = document.getElementById('formCadastro');
+            if (form) {
+                form.addEventListener('input', function() {
+                    if (cadastroSalvoProntoParaImpressao) {
+                        atualizarEstadoImpressaoCadastro(false, "Dados alterados após salvar: salve novamente para habilitar a impressão deste registro.");
+                    }
+                });
+                form.addEventListener('change', function() {
+                    if (cadastroSalvoProntoParaImpressao) {
+                        atualizarEstadoImpressaoCadastro(false, "Dados alterados após salvar: salve novamente para habilitar a impressão deste registro.");
+                    }
+                });
+            }
+
+            atualizarEstadoImpressaoCadastro(false);
             aplicarCaixaAltaNosCamposTexto();
         });
 
@@ -545,15 +727,20 @@
                 if (data.status === "sucesso") {
                     statusDiv.className = "";
                     statusDiv.style.color = "green";
-                    statusDiv.innerText = "Cadastro efetuado com sucesso!";
-                    document.getElementById('formCadastro').reset();
-                    
-                    const hojeStr = new Date().toISOString().split('T')[0];
-                    const inputDataReg = document.getElementById('dataRegistro');
-                    if (inputDataReg) inputDataReg.value = hojeStr;
-                    aplicarCaixaAltaNosCamposTexto();
+                    statusDiv.innerText = "Cadastro efetuado com sucesso! Os dados continuam na tela caso deseje imprimir agora.";
 
-                    setTimeout(() => { statusDiv.innerText = ""; }, 4000);
+                    const container = document.querySelector('.container');
+                    if (container) {
+                        container.classList.remove('animar-salvamento');
+                        void container.offsetWidth;
+                        container.classList.add('animar-salvamento');
+                    }
+
+                    const matGerada = data.matricula ? ` (Matrícula: ${data.matricula})` : "";
+                    atualizarEstadoImpressaoCadastro(
+                        true,
+                        `Cadastro salvo com sucesso${matGerada}! Agora você pode clicar em "Imprimir Cadastro" (que limpará a tela após imprimir) ou em "Limpar / Novo Cadastro" se não quiser imprimir agora.`
+                    );
                 } else {
                     statusDiv.className = "alerta-piscando"; 
                     statusDiv.style.color = "#dc2626";
@@ -609,3 +796,6 @@
 </body>
 </html>
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC. -->
+```[cite: 9]
+
+Como ficou o fluxo de salvar, imprimir e limpar sem imprimir para você, meu querido Eterno?
