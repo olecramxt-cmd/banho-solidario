@@ -1147,11 +1147,11 @@
       const minIdade = idadesValidas.length ? Math.min(...idadesValidas) : '—';
       const maxIdade = idadesValidas.length ? Math.max(...idadesValidas) : '—';
 
-      const somaAtend = somaBanho + somaJanta + somaCurativos;
-      const somaBanho = lista.reduce((acc, r) => acc + (r.qtdBanho || 0), 0);
-      const somaJanta = lista.reduce((acc, r) => acc + (r.qtdJanta || 0), 0);
-      const somaCurativos = lista.reduce((acc, r) => acc + (r.qtdCurativos || 0), 0);
-      const matAtend = lista.filter(r => (r.qtdAtendimentos || 0) > 0).length;
+const somaBanho = lista.reduce((acc, r) => acc + (r.qtdBanho || 0), 0);
+const somaJanta = lista.reduce((acc, r) => acc + (r.qtdJanta || 0), 0);
+const somaCurativos = lista.reduce((acc, r) => acc + (r.qtdCurativos || 0), 0);
+const matAtend = lista.filter(r => (r.qtdAtendimentos || 0) > 0).length;
+const somaAtend = somaBanho + somaJanta + somaCurativos;
 
       document.getElementById('kpiTotal').textContent = n;
       document.getElementById('kpiTotalSub').textContent = `${ativos} Ativos • ${inativos} Inativos • ${semStatus} s/ status`;
