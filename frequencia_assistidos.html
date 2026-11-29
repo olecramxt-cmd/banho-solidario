@@ -1,0 +1,852 @@
+<!-- ============================================================================== -->
+<!-- QUADRO DE CONTROLE DE VERSÃO - SISTEMAS iPeC                                   -->
+<!-- ============================================================================== -->
+<!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.                         -->
+<!-- Programa: frequencia_assistidos.html. Versão do Módulo: v.1.0.001              -->
+<!-- Data de atualização: 29/11/2026 - 01:40                                        -->
+<!-- Descrição: Quadro nominal de frequência de atendimentos por assistido.         -->
+<!-- ============================================================================== -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frequência por Assistido - Projeto Banho Solidário</title>
+    <link rel="icon" type="image/png" href="imagens/Logo para icones.png">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0284c7;
+            --primary-dark: #0369a1;
+            --roxo-principal: #5B2BBF;
+            --success-color: #16a34a;
+            --warning-color: #d97706;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #334155;
+            --border-color: #cbd5e1;
+        }
+        * { box-sizing: border-box; }
+        body {
+            visibility: hidden;
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        .navbar {
+            background-color: #0f172a;
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            width: 100%;
+        }
+        .menu-toggle {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            color: white;
+            font-size: 1.05rem;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .menu-toggle:hover { background: white; color: var(--primary-dark); }
+
+        .side-menu {
+            position: fixed;
+            top: 0;
+            right: -320px;
+            width: 300px;
+            height: 100%;
+            background: white;
+            box-shadow: -5px 0 25px rgba(0,0,0,0.2);
+            transition: right 0.4s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+        .side-menu.active { right: 0; }
+        .side-menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e0f2fe;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .side-menu-header h3 { color: var(--primary-dark); font-size: 1.2rem; margin: 0; }
+        .close-menu { background: none; border: none; font-size: 1.5rem; color: var(--text-color); cursor: pointer; }
+        .side-menu-links { display: flex; flex-direction: column; gap: 0.85rem; }
+        .menu-link-item {
+            background: var(--bg-color);
+            color: var(--primary-dark);
+            padding: 11px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s;
+            font-size: 0.92rem;
+        }
+        .menu-link-item:hover { background: #e0f2fe; transform: translateX(5px); }
+        .side-menu-sublinks { padding-left: 18px; display: flex; flex-direction: column; gap: 0.45rem; }
+        .menu-sublink-item {
+            font-size: 0.88rem;
+            color: var(--text-color);
+            padding: 7px 11px;
+            background: #f1f5f9;
+            border-radius: 6px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .menu-sublink-item:hover { background: #e0f2fe; color: var(--primary-dark); }
+        .menu-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(3px);
+            display: none;
+            z-index: 999;
+        }
+        .menu-overlay.active { display: block; }
+
+        .container {
+            max-width: 1180px;
+            width: 94%;
+            margin: 28px auto;
+            background: var(--card-bg);
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        @media(min-width: 768px) { .container { padding: 30px; } }
+
+        .header-titulo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 22px;
+        }
+        .header-titulo img {
+            height: 58px;
+            width: 58px;
+            object-fit: contain;
+            margin-bottom: 8px;
+        }
+        h2 { color: var(--primary-dark); margin: 0 0 5px 0; font-size: 1.35rem; }
+        @media(min-width: 768px) { h2 { font-size: 1.65rem; } }
+        .subtitle { color: #64748b; margin: 0; font-size: 0.9rem; }
+
+        .print-options-panel {
+            background: #e0f2fe;
+            border: 1px solid #bae6fd;
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .periodo-badge {
+            font-weight: 600;
+            color: var(--primary-dark);
+            font-size: 0.92rem;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13.5px;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+        .btn:hover { background-color: var(--primary-dark); }
+        .btn-success { background-color: var(--success-color); }
+        .btn-success:hover { background-color: #15803d; }
+        .btn-outline {
+            background-color: white;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+        .btn-outline:hover { background-color: #f1f5f9; }
+
+        .section-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            width: 100%;
+        }
+        @media(min-width: 768px) { .section-box { padding: 20px; } }
+        .section-title {
+            font-size: 1.02rem;
+            color: var(--primary-dark);
+            border-bottom: 2px solid #cbd5e1;
+            padding-bottom: 6px;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .filtros-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            width: 100%;
+        }
+        @media(min-width: 768px) {
+            .filtros-grid { grid-template-columns: 1fr 1fr 1.6fr 1.2fr; }
+        }
+
+        .form-group { display: flex; flex-direction: column; width: 100%; }
+        .form-group label { font-weight: 600; margin-bottom: 5px; font-size: 13.5px; color: #334155; }
+        .form-group select, .form-group input {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            width: 100%;
+            font-family: inherit;
+        }
+        .form-group select:focus, .form-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        @media(min-width: 768px) {
+            .kpi-grid { grid-template-columns: repeat(5, 1fr); }
+        }
+        .kpi-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 10px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-card.roxo { border-top-color: var(--roxo-principal); }
+        .kpi-card.verde { border-top-color: var(--success-color); }
+        .kpi-card.laranja { border-top-color: var(--warning-color); }
+        .kpi-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+        .kpi-valor { font-size: 1.65rem; font-weight: 700; color: #0f172a; margin: 4px 0 2px 0; }
+        .kpi-sub { font-size: 11.5px; color: #64748b; }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            background: white;
+            min-width: 680px;
+        }
+        @media(min-width: 768px) { table { font-size: 13.5px; min-width: auto; } }
+        th, td { border: 1px solid #cbd5e1; padding: 9px 11px; text-align: left; }
+        th { background-color: #0f172a; color: white; font-weight: 600; }
+        tr:nth-child(even) { background-color: #f8fafc; }
+        tr:hover td { background-color: #f0f9ff; }
+        .num-col { text-align: center; font-weight: 600; }
+
+        .badge-nome-social {
+            display: block;
+            font-size: 11.5px;
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        .resumo-estatistico {
+            margin-top: 16px;
+            padding: 14px 16px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 13.5px;
+            line-height: 1.6;
+        }
+
+        .assinatura-area {
+            display: none;
+            margin-top: 50px;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+        .linha-assinatura {
+            width: 350px;
+            border-top: 1px solid #334155;
+            margin: 25px auto 8px auto;
+        }
+
+        .footer-modulo {
+            margin-top: 24px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        @media print {
+            body { background: white; }
+            .navbar, .side-menu, .menu-overlay, .print-options-panel, .no-print { display: none !important; }
+            .container { box-shadow: none; margin: 0; padding: 0; max-width: 100%; width: 100%; }
+            .section-box { border: none; padding: 0; background: white; }
+            .assinatura-area { display: block !important; }
+        }
+    </style>
+</head>
+<body onload="inicializarFrequenciaAssistidos()">
+
+    <script src="config.js"></script>
+    <script>
+        const autorizado = sessionStorage.getItem('pbs_autorizado') === 'true';
+        const ativoLocal = localStorage.getItem('usuario_ativo');
+        const sessionAutorizado = sessionStorage.getItem('pbs_usuario_nome');
+
+        let acessoLiberadoFreq = true;
+        if (typeof PBS_ACESSO !== "undefined") {
+            acessoLiberadoFreq = PBS_ACESSO.exigirAcessoNaPagina("frequencia_assistidos.html");
+        } else {
+            if (!autorizado && !ativoLocal && !sessionAutorizado) {
+                sessionStorage.setItem('pbs_destino', window.location.pathname.split('/').pop());
+                window.location.replace('login.html');
+                acessoLiberadoFreq = false;
+            } else {
+                try {
+                    const usuarioAtivoObj = JSON.parse(ativoLocal || '{}');
+                    const tipoUser = String(usuarioAtivoObj.tipo || "").trim().toLowerCase();
+                    const permissoesUser = String(usuarioAtivoObj.permissoes || "").split(',').map(p => p.trim());
+
+                    if (tipoUser !== "admin" && tipoUser !== "administrador" && !permissoesUser.includes("3.4")) {
+                        alert("Acesso Negado: Você não tem permissão para utilizar o módulo [3.4 - Frequência por Assistido].");
+                        window.location.replace('index.html');
+                        acessoLiberadoFreq = false;
+                    }
+                } catch (permErr) {
+                    console.error("Erro ao validar permissões:", permErr);
+                }
+            }
+        }
+
+        if (acessoLiberadoFreq) {
+            document.body.style.visibility = "visible";
+        }
+
+        const API_URL = (typeof CONFIG !== "undefined" && CONFIG.API_URL) ? CONFIG.API_URL : "";
+    </script>
+
+    <div class="navbar">
+        <button class="menu-toggle" onclick="toggleMenu()"><i class="fa-solid fa-bars"></i> Menu</button>
+        <span style="font-weight: bold; font-size: 16px; color: white;">SISTEMAS iPeC - Banho Solidário</span>
+    </div>
+
+    <div class="menu-overlay" id="overlay" onclick="toggleMenu()"></div>
+
+    <nav class="side-menu" id="sideMenu" aria-label="Menu do Sistema">
+        <div class="side-menu-header">
+            <h3>Menu do Sistema</h3>
+            <button class="close-menu" onclick="toggleMenu()" aria-label="Fechar Menu"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="side-menu-links">
+            <a href="index.html" class="menu-link-item" style="border-left-color: #16a34a;" onclick="localStorage.removeItem('usuario_ativo'); sessionStorage.removeItem('pbs_autorizado');">
+                <i class="fa-solid fa-house" style="color: #16a34a;"></i> Início (Página Inicial)
+            </a>
+
+            <div style="font-weight: 600; color: var(--primary-dark); margin-top: 5px;">1. Voluntários</div>
+            <div class="side-menu-sublinks">
+                <a href="inscricao_voluntario.html" class="menu-sublink-item"><i class="fa-solid fa-user-plus"></i> 1.1- Inscrição</a>
+                <a href="perfil_voluntario.html" class="menu-sublink-item"><i class="fa-solid fa-id-card"></i> 1.2- Meu Perfil</a>
+            </div>
+
+            <div style="font-weight: 600; color: var(--primary-dark); margin-top: 8px;">2. Assistidos (Área Restrita)</div>
+            <div class="side-menu-sublinks">
+                <a href="cadastro.html" class="menu-sublink-item"><i class="fa-solid fa-user-plus"></i> 2.1- Cadastro</a>
+                <a href="consulta.html" class="menu-sublink-item"><i class="fa-solid fa-magnifying-glass"></i> 2.2- Consulta</a>
+                <a href="galeria.html" class="menu-sublink-item"><i class="fa-solid fa-id-card-clip"></i> 2.3- Galeria da Dignidade</a>
+            </div>
+
+            <div style="font-weight: 600; color: var(--primary-dark); margin-top: 8px;">3. Atendimentos &amp; Movimentação</div>
+            <div class="side-menu-sublinks">
+                <a href="atendimentos.html" class="menu-sublink-item"><i class="fa-solid fa-clipboard-user"></i> 3.1- Registro de Atendimentos</a>
+                <a href="relatorio_atendimentos.html" class="menu-sublink-item"><i class="fa-solid fa-file-pdf"></i> 3.2- Relatórios &amp; Fichas</a>
+                <a href="painel_pop_rua_v2.html" class="menu-sublink-item"><i class="fa-solid fa-chart-column"></i> 3.3- Painel POP-RUA / Vulnerabilidade</a>
+                <a href="frequencia_assistidos.html" class="menu-sublink-item" style="background: #e0f2fe; color: var(--primary-dark); font-weight: 600;"><i class="fa-solid fa-list-check"></i> 3.4- Frequência por Assistido</a>
+            </div>
+
+            <a href="./admin.html" class="menu-link-item" style="margin-top: 8px;"><i class="fa-solid fa-users-gear"></i> 4. Painel Administrativo</a>
+            <a href="./ebook/" target="_blank" class="menu-link-item" style="margin-top: 4px;">
+                <i class="fa-solid fa-book-open"></i> 5. Sobre (Acessar E-book)
+            </a>
+            <a href="./E-book Manual do Voluntariado/index.html" target="_blank" class="menu-link-item" style="margin-top: 4px;">
+                <i class="fa-solid fa-book-bookmark"></i> 6. Manual do Voluntariado
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header-titulo">
+            <img src="imagens/Logo para icones.png" alt="Logo Banho Solidário" onerror="this.style.display='none'">
+            <h2>3.4- Frequência por Assistido</h2>
+            <p class="subtitle">Quadro nominal de utilização dos serviços (Banho, Janta e Curativos) • Projeto Banho Solidário • Unaí-MG</p>
+        </div>
+
+        <div class="print-options-panel no-print">
+            <span class="periodo-badge" id="lblPeriodoSelecionado"><i class="fa-regular fa-calendar-check"></i> Período: Carregando...</span>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline" onclick="carregarDadosFrequencia()"><i class="fa-solid fa-rotate"></i> Atualizar Base</button>
+                <button type="button" class="btn btn-success" onclick="imprimirQuadroFrequencia()"><i class="fa-solid fa-print"></i> Imprimir Quadro Oficial</button>
+            </div>
+        </div>
+
+        <div class="section-box no-print">
+            <div class="section-title">Filtros de Período e Pesquisa Nominal</div>
+            <div class="filtros-grid">
+                <div class="form-group">
+                    <label for="filtroAno">Filtrar por Ano</label>
+                    <select id="filtroAno" onchange="processarQuadroFrequencia()">
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filtroMes">Filtrar por Mês</label>
+                    <select id="filtroMes" onchange="processarQuadroFrequencia()">
+                        <option value="TODOS">Todos os Meses</option>
+                        <option value="01">01 - Janeiro</option>
+                        <option value="02">02 - Fevereiro</option>
+                        <option value="03">03 - Março</option>
+                        <option value="04">04 - Abril</option>
+                        <option value="05">05 - Maio</option>
+                        <option value="06">06 - Junho</option>
+                        <option value="07">07 - Julho</option>
+                        <option value="08">08 - Agosto</option>
+                        <option value="09">09 - Setembro</option>
+                        <option value="10">10 - Outubro</option>
+                        <option value="11">11 - Novembro</option>
+                        <option value="12">12 - Dezembro</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="buscaNomeAssistido">Filtrar Assistido (Nome, Nome Social ou Matrícula)</label>
+                    <input
+                        type="text"
+                        id="buscaNomeAssistido"
+                        placeholder="Digite parte do nome ou matrícula..."
+                        oninput="processarQuadroFrequencia()"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="ordenacaoQuadro">Ordenar Quadro por</label>
+                    <select id="ordenacaoQuadro" onchange="processarQuadroFrequencia()">
+                        <option value="NOME_AZ">Nome (A → Z)</option>
+                        <option value="TOTAL_DESC">Maior Total de Serviços</option>
+                        <option value="BANHO_DESC">Mais Banhos</option>
+                        <option value="JANTA_DESC">Mais Jantas</option>
+                        <option value="CURATIVOS_DESC">Mais Curativos</option>
+                        <option value="MATRICULA_ASC">Matrícula</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card roxo">
+                <div class="kpi-label">Assistidos Atendidos</div>
+                <div class="kpi-valor" id="kpiAssistidosUnicos">0</div>
+                <div class="kpi-sub">Nomes distintos no período</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total de Banhos</div>
+                <div class="kpi-valor" id="kpiTotalBanho">0</div>
+                <div class="kpi-sub">Utilizações no período</div>
+            </div>
+            <div class="kpi-card verde">
+                <div class="kpi-label">Total de Jantas</div>
+                <div class="kpi-valor" id="kpiTotalJanta">0</div>
+                <div class="kpi-sub">Utilizações no período</div>
+            </div>
+            <div class="kpi-card laranja">
+                <div class="kpi-label">Total de Curativos</div>
+                <div class="kpi-valor" id="kpiTotalCurativos">0</div>
+                <div class="kpi-sub">Utilizações no período</div>
+            </div>
+            <div class="kpi-card roxo">
+                <div class="kpi-label">Total de Serviços</div>
+                <div class="kpi-valor" id="kpiTotalServicos">0</div>
+                <div class="kpi-sub">Banho + Janta + Curativos</div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title" id="tituloQuadroNominal">Quadro Nominal de Frequência por Assistido</div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 52px; text-align: center;">#</th>
+                            <th style="width: 110px;">Matrícula</th>
+                            <th>Nome do Assistido</th>
+                            <th style="width: 105px; text-align: center;">Banho</th>
+                            <th style="width: 105px; text-align: center;">Janta</th>
+                            <th style="width: 115px; text-align: center;">Curativos</th>
+                            <th style="width: 125px; text-align: center;">Total Serviços</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaFrequenciaCorpo">
+                        <tr><td colspan="7" style="text-align: center; color: #64748b;">Carregando registros de atendimentos...</td></tr>
+                    </tbody>
+                    <tfoot id="tabelaFrequenciaRodape"></tfoot>
+                </table>
+            </div>
+
+            <div class="resumo-estatistico" id="resumoFrequenciaTexto">
+                Aguardando carregamento dos dados...
+            </div>
+        </div>
+
+        <div class="assinatura-area">
+            <p id="lblDataAssinatura" style="font-size: 14px; color: #334155; margin: 0 0 40px 0; font-weight: 500;">Unaí - MG</p>
+            <div class="linha-assinatura"></div>
+            <p style="font-weight: 600; margin: 5px 0 0 0; color: #0f172a;">Coordenação Geral / Operacional - Projeto Banho Solidário</p>
+        </div>
+
+        <div class="footer-modulo">
+            <span>Módulo 3.4 - Frequência por Assistido • Projeto Banho Solidário (Unaí-MG)</span>
+            <span>© Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.</span>
+        </div>
+    </div>
+
+    <script>
+        let listaAtendimentosBruta = [];
+        let mapaCadastroPorMatricula = {};
+        let mapaCadastroPorNome = {};
+
+        const NOMES_MESES = {
+            "TODOS": "Todos os Meses",
+            "01": "Janeiro", "02": "Fevereiro", "03": "Março",
+            "04": "Abril", "05": "Maio", "06": "Junho",
+            "07": "Julho", "08": "Agosto", "09": "Setembro",
+            "10": "Outubro", "11": "Novembro", "12": "Dezembro"
+        };
+
+        function toggleMenu() {
+            document.getElementById('sideMenu').classList.toggle('active');
+            document.getElementById('overlay').classList.toggle('active');
+        }
+
+        function normalizarTexto(str) {
+            return String(str || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+        }
+
+        function inicializarFrequenciaAssistidos() {
+            if (typeof PBS_ACESSO !== "undefined") {
+                PBS_ACESSO.vincularMenu();
+            }
+
+            const agora = new Date();
+            const anoAtual = String(agora.getFullYear());
+            const mesAtual = String(agora.getMonth() + 1).padStart(2, '0');
+
+            const selAno = document.getElementById('filtroAno');
+            if (selAno && ![...selAno.options].some(o => o.value === anoAtual)) {
+                const opt = document.createElement('option');
+                opt.value = anoAtual;
+                opt.textContent = anoAtual;
+                selAno.insertBefore(opt, selAno.firstChild);
+            }
+
+            if (selAno) selAno.value = anoAtual;
+            const selMes = document.getElementById('filtroMes');
+            if (selMes) selMes.value = mesAtual;
+
+            atualizarDataExtensoRodape();
+            carregarDadosFrequencia();
+        }
+
+        function atualizarDataExtensoRodape() {
+            const agora = new Date();
+            const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+            const dia = String(agora.getDate()).padStart(2, '0');
+            const mes = meses[agora.getMonth()];
+            const ano = agora.getFullYear();
+            document.getElementById('lblDataAssinatura').innerText = `${dia} de ${mes} de ${ano}, Unaí - MG`;
+        }
+
+        function imprimirQuadroFrequencia() {
+            const mes = document.getElementById('filtroMes').value;
+            const ano = document.getElementById('filtroAno').value;
+            document.title = `Frequencia_Assistidos_${mes}_${ano}`;
+            window.print();
+        }
+
+        function carregarDadosFrequencia() {
+            const tbody = document.getElementById('tabelaFrequenciaCorpo');
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #64748b;">Consultando atendimentos na base BanhoSolidario_DB...</td></tr>`;
+
+            Promise.all([
+                fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "consultarAtendimentos" })
+                }).then(r => r.json()),
+                fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "consultarTriagem", termo: "todos" })
+                }).then(r => r.json()).catch(() => ({ status: "erro" }))
+            ])
+            .then(([resAtend, resTriagem]) => {
+                listaAtendimentosBruta = (resAtend && resAtend.status === "encontrado" && Array.isArray(resAtend.lista))
+                    ? resAtend.lista
+                    : [];
+
+                mapaCadastroPorMatricula = {};
+                mapaCadastroPorNome = {};
+                if (resTriagem && resTriagem.status === "encontrado" && Array.isArray(resTriagem.lista)) {
+                    resTriagem.lista.forEach(item => {
+                        const reg = item.registro || {};
+                        const mat = String(reg.matricula || item.matricula || "").trim();
+                        const nome = String(reg.nomeCompleto || "").trim();
+                        const social = String(reg.nomeSocial || "").trim();
+                        const info = { matricula: mat, nomeCompleto: nome, nomeSocial: social };
+                        if (mat) mapaCadastroPorMatricula[normalizarTexto(mat)] = info;
+                        if (nome) mapaCadastroPorNome[normalizarTexto(nome)] = info;
+                    });
+                }
+
+                popularAnosDisponiveis();
+                processarQuadroFrequencia();
+            })
+            .catch(err => {
+                console.error("Erro ao carregar dados de frequência:", err);
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #dc2626;">Erro ao carregar dados da base. Verifique a conexão e tente novamente.</td></tr>`;
+            });
+        }
+
+        function extrairAnoMes(dataRef) {
+            if (!dataRef) return { ano: "", mes: "" };
+            const s = String(dataRef).trim();
+            if (s.includes('/')) {
+                const partes = s.split(' ')[0].split('/');
+                if (partes.length === 3) {
+                    return { mes: partes[1].padStart(2, '0'), ano: partes[2] };
+                }
+            } else if (s.includes('-')) {
+                const partes = s.split('T')[0].split('-');
+                if (partes.length === 3) {
+                    return { ano: partes[0], mes: partes[1].padStart(2, '0') };
+                }
+            }
+            return { ano: "", mes: "" };
+        }
+
+        function popularAnosDisponiveis() {
+            const selAno = document.getElementById('filtroAno');
+            const valorAtual = selAno.value;
+            const anos = new Set([String(new Date().getFullYear())]);
+
+            listaAtendimentosBruta.forEach(item => {
+                const { ano } = extrairAnoMes(item.dataAcao || item.carimbo);
+                if (ano && /^\d{4}$/.test(ano)) anos.add(ano);
+            });
+
+            const ordenados = Array.from(anos).sort((a, b) => Number(b) - Number(a));
+            selAno.innerHTML = ordenados.map(a => `<option value="${a}">${a}</option>`).join('');
+            if (ordenados.includes(valorAtual)) {
+                selAno.value = valorAtual;
+            }
+        }
+
+        function ehSim(valor) {
+            const v = normalizarTexto(valor);
+            return v === "sim" || v === "s" || v === "1" || v === "true";
+        }
+
+        function processarQuadroFrequencia() {
+            const anoSel = document.getElementById('filtroAno').value;
+            const mesSel = document.getElementById('filtroMes').value;
+            const termoBusca = normalizarTexto(document.getElementById('buscaNomeAssistido').value);
+            const ordenacao = document.getElementById('ordenacaoQuadro').value;
+
+            const nomeMesLabel = NOMES_MESES[mesSel] || mesSel;
+            document.getElementById('lblPeriodoSelecionado').innerHTML =
+                `<i class="fa-regular fa-calendar-check"></i> Período: <strong>${nomeMesLabel} / ${anoSel}</strong>`;
+            document.getElementById('tituloQuadroNominal').textContent =
+                `Quadro Nominal de Frequência por Assistido — ${nomeMesLabel} / ${anoSel}`;
+
+            const agrupado = {};
+
+            listaAtendimentosBruta.forEach(item => {
+                const { ano, mes } = extrairAnoMes(item.dataAcao || item.carimbo);
+                if (ano !== anoSel) return;
+                if (mesSel !== "TODOS" && mes !== mesSel) return;
+
+                const matBruta = String(item.matricula || "").trim();
+                const nomeBruto = String(item.nomeAssistido || "").trim();
+                const cad =
+                    (matBruta && mapaCadastroPorMatricula[normalizarTexto(matBruta)]) ||
+                    (nomeBruto && mapaCadastroPorNome[normalizarTexto(nomeBruto)]) ||
+                    null;
+
+                const matriculaFinal = matBruta || (cad ? cad.matricula : "") || "---";
+                const nomeFinal = nomeBruto || (cad ? cad.nomeCompleto : "") || "NÃO IDENTIFICADO";
+                const nomeSocialFinal = String(item.nomeSocial || (cad ? cad.nomeSocial : "") || "").trim();
+
+                const chave = (matriculaFinal !== "---")
+                    ? `MAT:${normalizarTexto(matriculaFinal)}`
+                    : `NOM:${normalizarTexto(nomeFinal)}`;
+
+                if (!agrupado[chave]) {
+                    agrupado[chave] = {
+                        matricula: matriculaFinal,
+                        nome: nomeFinal,
+                        nomeSocial: nomeSocialFinal,
+                        banho: 0,
+                        janta: 0,
+                        curativos: 0,
+                        totalServicos: 0
+                    };
+                }
+
+                if (ehSim(item.banho)) agrupado[chave].banho += 1;
+                if (ehSim(item.janta)) agrupado[chave].janta += 1;
+                if (ehSim(item.curativos)) agrupado[chave].curativos += 1;
+                agrupado[chave].totalServicos =
+                    agrupado[chave].banho + agrupado[chave].janta + agrupado[chave].curativos;
+            });
+
+            let listaConsolidada = Object.values(agrupado);
+
+            if (termoBusca) {
+                listaConsolidada = listaConsolidada.filter(reg =>
+                    normalizarTexto(reg.nome).includes(termoBusca) ||
+                    normalizarTexto(reg.nomeSocial).includes(termoBusca) ||
+                    normalizarTexto(reg.matricula).includes(termoBusca)
+                );
+            }
+
+            listaConsolidada.sort((a, b) => {
+                if (ordenacao === "TOTAL_DESC") return b.totalServicos - a.totalServicos || a.nome.localeCompare(b.nome, "pt-BR");
+                if (ordenacao === "BANHO_DESC") return b.banho - a.banho || a.nome.localeCompare(b.nome, "pt-BR");
+                if (ordenacao === "JANTA_DESC") return b.janta - a.janta || a.nome.localeCompare(b.nome, "pt-BR");
+                if (ordenacao === "CURATIVOS_DESC") return b.curativos - a.curativos || a.nome.localeCompare(b.nome, "pt-BR");
+                if (ordenacao === "MATRICULA_ASC") return a.matricula.localeCompare(b.matricula, "pt-BR", { numeric: true });
+                return a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" });
+            });
+
+            renderizarQuadro(listaConsolidada, nomeMesLabel, anoSel);
+        }
+
+        function renderizarQuadro(lista, nomeMesLabel, anoSel) {
+            const tbody = document.getElementById('tabelaFrequenciaCorpo');
+            const tfoot = document.getElementById('tabelaFrequenciaRodape');
+            const resumoEl = document.getElementById('resumoFrequenciaTexto');
+
+            let totalBanho = 0;
+            let totalJanta = 0;
+            let totalCurativos = 0;
+
+            lista.forEach(r => {
+                totalBanho += r.banho;
+                totalJanta += r.janta;
+                totalCurativos += r.curativos;
+            });
+
+            const totalServicos = totalBanho + totalJanta + totalCurativos;
+
+            document.getElementById('kpiAssistidosUnicos').textContent = lista.length;
+            document.getElementById('kpiTotalBanho').textContent = totalBanho;
+            document.getElementById('kpiTotalJanta').textContent = totalJanta;
+            document.getElementById('kpiTotalCurativos').textContent = totalCurativos;
+            document.getElementById('kpiTotalServicos').textContent = totalServicos;
+
+            if (lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #64748b;">Nenhum atendimento localizado para os filtros selecionados.</td></tr>`;
+                tfoot.innerHTML = "";
+                resumoEl.innerHTML = `<strong>Resumo do Período (${nomeMesLabel} / ${anoSel}):</strong> Nenhum registro encontrado para o filtro aplicado.`;
+                return;
+            }
+
+            tbody.innerHTML = lista.map((reg, idx) => {
+                const subSocial = reg.nomeSocial && normalizarTexto(reg.nomeSocial) !== normalizarTexto(reg.nome)
+                    ? `<span class="badge-nome-social">Nome Social: ${reg.nomeSocial}</span>`
+                    : "";
+                return `
+                    <tr>
+                        <td class="num-col" style="color: #64748b;">${idx + 1}</td>
+                        <td><strong>${reg.matricula}</strong></td>
+                        <td>${reg.nome}${subSocial}</td>
+                        <td class="num-col" style="color: #0284c7;">${reg.banho}</td>
+                        <td class="num-col" style="color: #16a34a;">${reg.janta}</td>
+                        <td class="num-col" style="color: #d97706;">${reg.curativos}</td>
+                        <td class="num-col" style="color: #0f172a; background: #f1f5f9;">${reg.totalServicos}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            tfoot.innerHTML = `
+                <tr style="background-color: #e2e8f0; font-weight: 700;">
+                    <td colspan="3" style="text-align: right;">TOTAL GERAL NO PERÍODO (${lista.length} assistidos):</td>
+                    <td class="num-col" style="color: #0284c7;">${totalBanho}</td>
+                    <td class="num-col" style="color: #16a34a;">${totalJanta}</td>
+                    <td class="num-col" style="color: #d97706;">${totalCurativos}</td>
+                    <td class="num-col" style="color: #0f172a;">${totalServicos}</td>
+                </tr>
+            `;
+
+            resumoEl.innerHTML = `<strong>Resumo Estatístico Nominal (${nomeMesLabel} / ${anoSel}):</strong> Foram atendidos <strong>${lista.length}</strong> assistidos distintos, totalizando <strong>${totalServicos}</strong> serviços prestados — sendo <strong>${totalBanho}</strong> banhos, <strong>${totalJanta}</strong> jantas e <strong>${totalCurativos}</strong> curativos.`;
+        }
+    </script>
+</body>
+</html>
+<!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC. -->
