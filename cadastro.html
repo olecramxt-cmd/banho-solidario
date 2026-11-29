@@ -2,10 +2,11 @@
 <!-- QUADRO DE CONTROLE DE VERSÃO - SISTEMAS iPeC                                   -->
 <!-- ============================================================================== -->
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.                         -->
-<!-- Programa: cadastro.html. Versão do Módulo: v.3.0.007                           -->
-<!-- Data de atualização: 29/11/2026 - 00:55                                        -->
-<!-- Descrição: Botão Imprimir Cadastro após salvar, alerta de pré-requisito,       -->
-<!--            manutenção dos dados para impressão e opção de limpar sem imprimir. -->
+<!-- Programa: cadastro.html. Versão do Módulo: v.3.0.008                           -->
+<!-- Data de atualização: 29/11/2026 - 01:02                                        -->
+<!-- Descrição: Correção do rodapé na impressão e inclusão do bloco exclusivo de    -->
+<!--            impressão (Termo Imagem/Voz/LGPD, data por extenso, assinatura e 2  -->
+<!--            testemunhas) mantendo os botões de salvar, imprimir e limpar.      -->
 <!-- ============================================================================== -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -14,8 +15,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SISTEMAS iPeC - Cadastro de Assistido / Banho Solidário</title>
     <link rel="icon" type="image/png" href="imagens/Logo para icones.png">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="[https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap)" rel="stylesheet">
+    <link rel="stylesheet" href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css)">
     <style>
         :root {
             --primary-color: #0284c7;
@@ -103,6 +104,50 @@
         #mensagemStatus { text-align: center; margin-top: 15px; font-weight: bold; }
         .aviso-cpf-invalido { color: var(--danger-color); font-size: 12px; margin-top: 3px; display: none; font-weight: 600; }
 
+        /* Bloco exclusivo de impressão: invisível durante o cadastro e na tela normal */
+        #blocoImpressaoCadastro { display: none; }
+        .termo-autorizacao-box {
+            border: 1.5px solid #0f172a;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-top: 16px;
+            margin-bottom: 12px;
+            font-size: 10.5px;
+            line-height: 1.42;
+            color: #0f172a;
+            background: #ffffff;
+            page-break-inside: avoid;
+        }
+        .termo-autorizacao-titulo {
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            text-align: center;
+            color: #0f172a;
+        }
+        .quadro-escolha-uso {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 8px;
+            padding: 6px 10px;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 10.5px;
+        }
+        .opcao-assinalar { display: inline-flex; align-items: center; gap: 6px; }
+        .caixa-marcar { display: inline-block; width: 13px; height: 13px; border: 1.5px solid #0f172a; text-align: center; line-height: 11px; font-size: 10px; }
+        .data-registro-extenso { font-size: 11.5px; color: #0f172a; margin: 12px 0 24px 0; font-weight: 600; text-align: right; page-break-inside: avoid; }
+        .bloco-assinatura-assistido { text-align: center; margin: 20px auto 22px auto; page-break-inside: avoid; }
+        .linha-assinatura { width: 350px; max-width: 100%; border-top: 1px solid #0f172a; margin: 0 auto 5px auto; }
+        .nome-assinatura-assistido { font-weight: 700; font-size: 11.5px; color: #0f172a; margin: 0; }
+        .bloco-testemunhas { width: 370px; max-width: 100%; margin: 18px auto 0 auto; font-size: 11px; color: #0f172a; page-break-inside: avoid; }
+        .linha-testemunha-item { margin-bottom: 16px; }
+        .linha-testemunha-traco { border-top: 1px solid #0f172a; height: 16px; width: 100%; }
+        .rotulo-testemunha { font-weight: 600; font-size: 11px; margin-top: 2px; }
+
         @keyframes pulseSalvar {
             0% { transform: scale(1); background-color: #ffffff; }
             50% { transform: scale(1.01); background-color: #dcfce7; }
@@ -127,6 +172,11 @@
             body { background: #ffffff !important; }
             .navbar, .side-menu, .menu-overlay, .actions-bar, .print-after-save-panel, #mensagemStatus, .no-print { display: none !important; }
             .container { max-width: 100% !important; margin: 0 !important; padding: 10px !important; box-shadow: none !important; border-radius: 0 !important; }
+            .form-grid { gap: 8px !important; }
+            .form-group label { font-size: 11px !important; margin-bottom: 2px !important; }
+            .form-group input, .form-group select { padding: 5px 8px !important; font-size: 11px !important; }
+            .section-title { margin-top: 8px !important; margin-bottom: 6px !important; font-size: 0.95rem !important; }
+            #blocoImpressaoCadastro { display: block !important; }
         }
     </style>
 </head>
@@ -236,7 +286,7 @@
                 
                 <div class="form-group">
                     <label>Data de Registro *</label>
-                    <input type="date" id="dataRegistro" required>
+                    <input type="date" id="dataRegistro" required onchange="sincronizarBlocoImpressaoCadastro()">
                 </div>
 
                 <div class="form-group"><label>Nome Completo *</label><input type="text" id="nomeCompleto" required></div>
@@ -349,6 +399,37 @@
                     <input type="text" id="observacoes" placeholder="Observações gerais sobre o assistido...">
                 </div>
 
+                <div id="blocoImpressaoCadastro" style="grid-column: 1 / -1;">
+                    <div class="termo-autorizacao-box">
+                        <div class="termo-autorizacao-titulo">Autorização de Cessão de Direitos de Imagem, Voz e Tratamento de Dados Pessoais (LGPD)</div>
+                        <p style="margin: 0 0 5px 0; text-align: justify;">
+                            Declaro estar ciente e autorizo, de forma gratuita e sem fins lucrativos, a captação e utilização da minha imagem e voz pelo <strong>Projeto Banho Solidário</strong> para fins de registro socioassistencial, prestação de contas e divulgação institucional, nos termos da <strong>Constituição Federal (art. 5º, incisos V, X e XXVIII)</strong>, do <strong>Código Civil (Lei nº 10.406/2002, art. 20)</strong> e da <strong>Lei de Direitos Autorais (Lei nº 9.610/1998)</strong>. Autorizo ainda o tratamento dos meus dados pessoais e sensíveis para fins de triagem, atendimento e acompanhamento social, em conformidade com a <strong>Lei Geral de Proteção de Dados Pessoais — LGPD (Lei nº 13.709/2018, arts. 7º, inciso I, 8º e 11, inciso I)</strong>, podendo solicitar esclarecimentos ou revogação a qualquer tempo.
+                        </p>
+                        <div class="quadro-escolha-uso">
+                            <span class="opcao-assinalar"><span class="caixa-marcar">&nbsp;</span> SIM, AUTORIZO O USO DE IMAGEM, VOZ E DADOS (LGPD)</span>
+                            <span class="opcao-assinalar"><span class="caixa-marcar">&nbsp;</span> NÃO AUTORIZO O USO DE IMAGEM, VOZ E DADOS (LGPD)</span>
+                        </div>
+                    </div>
+
+                    <p id="lblDataRegistroExtensoCadastro" class="data-registro-extenso">Unaí - MG, dd de mês por extenso de aaaa</p>
+
+                    <div class="bloco-assinatura-assistido">
+                        <div class="linha-assinatura"></div>
+                        <p id="lblNomeAssinaturaAssistidoCadastro" class="nome-assinatura-assistido">ASSISTIDO(A)</p>
+                    </div>
+
+                    <div class="bloco-testemunhas">
+                        <div class="linha-testemunha-item">
+                            <div class="linha-testemunha-traco"></div>
+                            <div class="rotulo-testemunha">Testemunha 1.</div>
+                        </div>
+                        <div class="linha-testemunha-item">
+                            <div class="linha-testemunha-traco"></div>
+                            <div class="rotulo-testemunha">Testemunha 2.</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="actions-bar">
                     <button type="button" class="btn btn-danger" onclick="window.location.href='atendimentos.html'"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
                     <button type="submit" class="btn btn-success"><i class="fa-solid fa-user-plus"></i> Salvar Novo Cadastro</button>
@@ -377,6 +458,58 @@
         const TITULO_PADRAO_CADASTRO = "SISTEMAS iPeC - Cadastro de Assistido / Banho Solidário";
         let cadastroSalvoProntoParaImpressao = false;
         let aguardandoLimpezaPosImpressao = false;
+
+        function formatarDataPorExtensoUnaiCadastro(dataStr) {
+            const meses = [
+                "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+                "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
+            ];
+
+            let dia = "";
+            let mesExtenso = "";
+            let ano = "";
+
+            if (dataStr) {
+                const str = String(dataStr).trim();
+                if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+                    const partes = str.split('T')[0].split('-');
+                    ano = partes[0];
+                    const idxMes = parseInt(partes[1], 10) - 1;
+                    dia = partes[2].padStart(2, '0');
+                    if (idxMes >= 0 && idxMes < 12) mesExtenso = meses[idxMes];
+                } else if (/^\d{2}\/\d{2}\/\d{2,4}/.test(str)) {
+                    const partes = str.split(' ')[0].split('/');
+                    dia = partes[0].padStart(2, '0');
+                    const idxMes = parseInt(partes[1], 10) - 1;
+                    ano = partes[2].length === 2 ? `20${partes[2]}` : partes[2];
+                    if (idxMes >= 0 && idxMes < 12) mesExtenso = meses[idxMes];
+                }
+            }
+
+            if (!dia || !mesExtenso || !ano) {
+                const agora = new Date();
+                dia = String(agora.getDate()).padStart(2, '0');
+                mesExtenso = meses[agora.getMonth()];
+                ano = String(agora.getFullYear());
+            }
+
+            return `Unaí - MG, ${dia} de ${mesExtenso} de ${ano}`;
+        }
+
+        function sincronizarBlocoImpressaoCadastro() {
+            const dataReg = document.getElementById('dataRegistro') ? document.getElementById('dataRegistro').value : "";
+            const nomeComp = obterValorMaiusculo('nomeCompleto') || "ASSISTIDO(A)";
+
+            const lblData = document.getElementById('lblDataRegistroExtensoCadastro');
+            const lblNome = document.getElementById('lblNomeAssinaturaAssistidoCadastro');
+
+            if (lblData) {
+                lblData.innerText = formatarDataPorExtensoUnaiCadastro(dataReg);
+            }
+            if (lblNome) {
+                lblNome.innerText = nomeComp;
+            }
+        }
 
         function atualizarEstadoImpressaoCadastro(salvo, mensagemExtra = "") {
             cadastroSalvoProntoParaImpressao = Boolean(salvo);
@@ -420,6 +553,7 @@
             aguardandoLimpezaPosImpressao = false;
             atualizarEstadoImpressaoCadastro(false);
             aplicarCaixaAltaNosCamposTexto();
+            sincronizarBlocoImpressaoCadastro();
         }
 
         function limparCadastroSemImprimir() {
@@ -458,6 +592,7 @@
                 return;
             }
 
+            sincronizarBlocoImpressaoCadastro();
             const nomeAssistido = obterValorMaiusculo('nomeCompleto') || "ASSISTIDO";
             document.title = `PBS-CADASTRO-${nomeAssistido}`;
             aguardandoLimpezaPosImpressao = true;
@@ -494,6 +629,7 @@
                                 this.setSelectionRange(inicio, fim);
                             }
                         }
+                        sincronizarBlocoImpressaoCadastro();
                     });
                 }
             });
@@ -518,11 +654,13 @@
             const form = document.getElementById('formCadastro');
             if (form) {
                 form.addEventListener('input', function() {
+                    sincronizarBlocoImpressaoCadastro();
                     if (cadastroSalvoProntoParaImpressao) {
                         atualizarEstadoImpressaoCadastro(false, "Dados alterados após salvar: salve novamente para habilitar a impressão deste registro.");
                     }
                 });
                 form.addEventListener('change', function() {
+                    sincronizarBlocoImpressaoCadastro();
                     if (cadastroSalvoProntoParaImpressao) {
                         atualizarEstadoImpressaoCadastro(false, "Dados alterados após salvar: salve novamente para habilitar a impressão deste registro.");
                     }
@@ -531,6 +669,7 @@
 
             atualizarEstadoImpressaoCadastro(false);
             aplicarCaixaAltaNosCamposTexto();
+            sincronizarBlocoImpressaoCadastro();
         });
 
         function calcularIdadeDetalhada() {
@@ -662,6 +801,7 @@
         function salvarNovoCadastro(event) {
             event.preventDefault();
             aplicarCaixaAltaNosCamposTexto();
+            sincronizarBlocoImpressaoCadastro();
             const statusDiv = document.getElementById('mensagemStatus');
             const btnSubmit = document.querySelector('button[type="submit"]');
 
@@ -776,7 +916,7 @@
             if (!cidadeInput || cidadeInput.length < 3) return;
 
             try {
-                const response = await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome`);
+                const response = await fetch(`[https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome](https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome)`);
                 const municipios = await response.json();
 
                 const cidadeNormalizada = cidadeInput.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -796,6 +936,3 @@
 </body>
 </html>
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC. -->
-```[cite: 9]
-
-Como ficou o fluxo de salvar, imprimir e limpar sem imprimir para você, meu querido Eterno?
