@@ -2,9 +2,10 @@
 <!-- QUADRO DE CONTROLE DE VERSÃO - SISTEMAS iPeC                                   -->
 <!-- ============================================================================== -->
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.                         -->
-<!-- Programa: atendimentos.html. Versão do Módulo: v.2.16.005                      -->
-<!-- Data de atualização: 20/11/2026 - 15:20                                        -->
-<!-- Descrição: Atendimentos com validação centralizada de acesso e permissão 3.1.  -->
+<!-- Programa: atendimentos.html. Versão do Módulo: v.2.17.001                      -->
+<!-- Data de atualização: 05/12/2026 - 03:50                                        -->
+<!-- Descrição: Atendimentos com botão Refazer Lançamento após + Novo, alerta de   -->
+<!--            confirmação e atualização sem duplicidade na base e estatísticas.   -->
 <!-- ============================================================================== -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -23,6 +24,8 @@
             --dark-color: #1f2937;
             --light-color: #f8fafc;
             --text-color: #4b5563;
+            --alert-color: #d97706;
+            --alert-hover: #b45309;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
         body { background-color: var(--light-color); color: var(--text-color); padding: 0.5rem; width: 100%; overflow-x: hidden; }
@@ -72,9 +75,17 @@
 
         .btn-salvar { background: var(--secondary-color); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s; height: 48px; width: 100%; margin-top: auto; }
         .btn-salvar:hover { background: #6d28d9; }
+        .btn-salvar.modo-refazer { background: var(--alert-color); }
+        .btn-salvar.modo-refazer:hover { background: var(--alert-hover); }
 
-        .btn-novo-cadastro { background-color: var(--secondary-color); color: white; border: none; padding: 0 16px; border-radius: 8px; font-weight: 500; font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; text-decoration: none; height: 46px; white-space: nowrap; }
+        .btn-novo-cadastro { background-color: var(--secondary-color); color: white; border: none; padding: 0 14px; border-radius: 8px; font-weight: 500; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; text-decoration: none; height: 46px; white-space: nowrap; }
         .btn-novo-cadastro:hover { background-color: #6d28d9; color: white; }
+
+        .btn-refazer-lancamento { background-color: var(--alert-color); color: white; border: none; padding: 0 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; height: 46px; white-space: nowrap; }
+        .btn-refazer-lancamento:hover { background-color: var(--alert-hover); }
+
+        .alerta-refazer-box { display: none; margin-bottom: 15px; padding: 12px 14px; border-radius: 10px; background: #fffbeb; border: 1px solid #f59e0b; border-left: 5px solid var(--alert-color); color: #92400e; font-size: 0.88rem; }
+        .alerta-refazer-box.ativo { display: block; }
 
         .section-title { font-size: 1.1rem; color: var(--secondary-color); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--accent-color); padding-bottom: 8px; flex-wrap: wrap; }
         @media(min-width: 768px) { .section-title { font-size: 1.2rem; } }
@@ -89,7 +100,7 @@
         .avatar-mini-mov { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; border: 2px solid var(--secondary-color); background: #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .avatar-mini-mov img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
-        .sexo-foto-container { display: flex; gap: 10px; align-items: center; width: 100%; }
+        .sexo-foto-container { display: flex; gap: 8px; align-items: center; width: 100%; flex-wrap: wrap; }
         .avatar-campo-sexo { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px solid var(--secondary-color); background: #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .avatar-campo-sexo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
@@ -98,8 +109,8 @@
         th, td { border: 1px solid #e2e8f0; padding: 10px 10px; text-align: left; vertical-align: middle; white-space: nowrap; }
         th { background-color: #f8fafc; color: var(--secondary-color); font-weight: 600; }
         tr:nth-child(even) { background-color: #fdfcff; }
+        tr.linha-selecionada-refazer { background-color: #fef3c7 !important; outline: 2px solid var(--alert-color); }
 
-        /* RODAPÉ DE RESUMO ESTATÍSTICO OFICIAL RESPONSIVO */
         #resumoEstatisticoRodape {
             margin-top: 15px; 
             padding: 12px 14px; 
@@ -148,6 +159,9 @@
         const API_URL = CONFIG.API_URL;
         let listaGeralAssistidos = [];
         let assistidoSelecionadoGlobal = null;
+        let lancamentosRecentesCarregados = [];
+        let lancamentoSelecionadoParaRefazer = null;
+        let modoRefazerAtivo = false;
 
         function toggleMenu() {
             document.getElementById('sideMenu').classList.toggle('active');
@@ -252,7 +266,7 @@
                 <a href="admin.html" class="menu-sublink-item"><i class="fa-solid fa-shield-halved"></i> 4.1- Gestão de Acessos</a>
             </div>
 
-                <a href="./ebook/" target="_blank" class="menu-link-item" style="margin-top: 5px;">
+            <a href="./ebook/" target="_blank" class="menu-link-item" style="margin-top: 5px;">
                 <i class="fa-solid fa-book-open"></i> 5. Sobre (Acessar E-book)
             </a>
 
@@ -266,6 +280,11 @@
         <div class="header-flex">
             <h2><i class="fa-solid fa-clipboard-user"></i> Registro de Atendimentos & Movimentação</h2>
             <span id="operadorLogadoBadge" style="font-size: 0.85rem; font-weight: 600; color: var(--secondary-color);">Operador: ---</span>
+        </div>
+
+        <div id="alertaRefazerBox" class="alerta-refazer-box">
+            <strong><i class="fa-solid fa-triangle-exclamation"></i> Modo Refazer Lançamento Ativo:</strong>
+            <span id="textoAlertaRefazer"></span>
         </div>
 
         <form id="formAtendimento" onsubmit="salvarAtendimento(event)">
@@ -294,8 +313,11 @@
                         <div id="avatarSexoContainer" class="avatar-campo-sexo" title="Foto do Assistido">
                             <img id="avatarSexoPreview" src="imagens/AvatarPessoaNeutra.png" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null;this.parentNode.innerHTML='<i class=\'fa-solid fa-user\' style=\'font-size: 1.2rem; color: var(--secondary-color);\'></i>';">
                         </div>
-                        <input type="text" id="sexoAssistido" class="form-control" placeholder="---" readonly style="flex: 1;">
+                        <input type="text" id="sexoAssistido" class="form-control" placeholder="---" readonly style="flex: 1; min-width: 90px;">
                         <a href="cadastro.html" class="btn-novo-cadastro" title="Novo Cadastro de Assistido (2.1)"><i class="fa-solid fa-user-plus"></i> Novo</a>
+                        <button type="button" id="btnRefazerLancamento" class="btn-refazer-lancamento" onclick="prepararRefazerLancamento()" title="Refazer um lançamento errado selecionado na movimentação">
+                            <i class="fa-solid fa-rotate-left"></i> Refazer Lançamento
+                        </button>
                     </div>
                 </div>
 
@@ -308,7 +330,7 @@
                     </div>
                 </div>
                 <div class="form-group full-width">
-                    <button type="submit" class="btn-salvar"><i class="fa-solid fa-floppy-disk"></i> Gravar Atendimento no Sistema</button>
+                    <button type="submit" id="btnSubmitAtendimento" class="btn-salvar"><i class="fa-solid fa-floppy-disk"></i> Gravar Atendimento no Sistema</button>
                 </div>
             </div>
         </form>
@@ -338,6 +360,7 @@
             <table>
                 <thead>
                     <tr>
+                        <th>Selecionar</th>
                         <th>Data / Hora</th>
                         <th>Matrícula</th>
                         <th>Assistido</th>
@@ -349,12 +372,11 @@
                     </tr>
                 </thead>
                 <tbody id="tabelaAtendimentos">
-                    <tr><td colspan="8" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>
+                    <tr><td colspan="9" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>
                 </tbody>
             </table>
         </div>
 
-        <!-- RODAPÉ DE RESUMO ESTATÍSTICO OFICIAL RESPONSIVO -->
         <div id="resumoEstatisticoRodape">
             <strong>Resumo Estatístico Oficial:</strong> Foram realizados no período um total de <span id="totAtendimentosExtenso">0 (zero)</span> atendimentos, sendo <span id="totBanhosExtenso">0 (zero)</span> banhos, <span id="totJantasExtenso">0 (zero)</span> jantas e <span id="totCurativosExtenso">0 (zero)</span> curativos.
         </div>
@@ -397,6 +419,8 @@
             if (!termo || termo.trim().length === 0) {
                 container.style.display = "none";
                 assistidoSelecionadoGlobal = null;
+                lancamentosRecentesCarregados = [];
+                cancelarModoRefazerSilencioso();
                 document.getElementById('painelAssistidoSelecionado').innerHTML = "";
                 document.getElementById('sexoAssistido').value = "";
                 document.getElementById('matriculaAssistido').value = "";
@@ -404,7 +428,7 @@
                 const imgPre = document.getElementById('avatarSexoPreview');
                 if (imgPre) imgPre.src = "imagens/AvatarPessoaNeutra.png";
 
-                document.getElementById('tabelaAtendimentos').innerHTML = `<tr><td colspan="8" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>`;
+                document.getElementById('tabelaAtendimentos').innerHTML = `<tr><td colspan="9" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>`;
                 atualizarRodapeEstatistico(0, 0, 0, 0);
                 return;
             }
@@ -457,6 +481,7 @@
 
         function selecionarAssistido(reg) {
             assistidoSelecionadoGlobal = reg;
+            cancelarModoRefazerSilencioso();
             
             document.getElementById('nomeAssistidoBusca').value = reg.nomeCompleto || reg.nome || "";
             document.getElementById('nomeSocialAssistido').value = reg.nomeSocial || "---";
@@ -547,13 +572,15 @@
 
         function carregarAtendimentosRecentes(filtroMatricula) {
             const tbody = document.getElementById('tabelaAtendimentos');
+            lancamentosRecentesCarregados = [];
+
             if (!filtroMatricula) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>`;
                 atualizarRodapeEstatistico(0, 0, 0, 0);
                 return;
             }
 
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #0284c7;">Carregando histórico do assistido...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #0284c7;">Carregando histórico do assistido...</td></tr>`;
 
             fetch(API_URL, {
                 method: "POST",
@@ -574,24 +601,31 @@
                     });
 
                     if (filtrados.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #64748b;">Nenhum atendimento registrado para este assistido nos últimos 12 meses.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #64748b;">Nenhum atendimento registrado para este assistido nos últimos 12 meses.</td></tr>`;
                         atualizarRodapeEstatistico(0, 0, 0, 0);
                         return;
                     }
 
                     filtrados.sort((a, b) => new Date(b.carimbo || b.dataAcao) - new Date(a.carimbo || a.dataAcao));
+                    lancamentosRecentesCarregados = filtrados;
 
                     let totalBanhos = 0;
                     let totalJantas = 0;
                     let totalCurativos = 0;
 
-                    filtrados.forEach(at => {
+                    filtrados.forEach((at, idx) => {
                         if (String(at.banho).toUpperCase() === 'SIM') totalBanhos++;
                         if (String(at.janta).toUpperCase() === 'SIM') totalJantas++;
                         if (String(at.curativos).toUpperCase() === 'SIM') totalCurativos++;
 
+                        const selecionadoClass = (lancamentoSelecionadoParaRefazer && lancamentoSelecionadoParaRefazer._idx === idx) ? ' class="linha-selecionada-refazer"' : '';
+                        const checkedAttr = (lancamentoSelecionadoParaRefazer && lancamentoSelecionadoParaRefazer._idx === idx) ? ' checked' : '';
+
                         let tr = document.createElement('tr');
+                        tr.id = `linhaLancamento_${idx}`;
+                        if (selecionadoClass) tr.className = "linha-selecionada-refazer";
                         tr.innerHTML = `
+                            <td style="text-align: center;"><input type="radio" name="radioLancamentoRefazer" value="${idx}"${checkedAttr} onchange="selecionarLancamentoParaRefazer(${idx})" title="Selecionar lançamento para refazer"></td>
                             <td style="color: #7c3aed; font-weight: 600;">${formatarDataHoraBR(at.carimbo || at.dataAcao)}</td>
                             <td><strong>${at.matricula || '---'}</strong></td>
                             <td>${at.nomeAssistido || '---'}</td>
@@ -606,14 +640,97 @@
 
                     atualizarRodapeEstatistico(filtrados.length, totalBanhos, totalJantas, totalCurativos);
                 } else {
-                    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #64748b;">Nenhum atendimento registrado no sistema.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #64748b;">Nenhum atendimento registrado no sistema.</td></tr>`;
                     atualizarRodapeEstatistico(0, 0, 0, 0);
                 }
             })
             .catch(() => {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: red;">Erro ao carregar atendimentos.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: red;">Erro ao carregar atendimentos.</td></tr>`;
                 atualizarRodapeEstatistico(0, 0, 0, 0);
             });
+        }
+
+        function selecionarLancamentoParaRefazer(idx) {
+            const item = lancamentosRecentesCarregados[idx];
+            if (!item) return;
+
+            lancamentoSelecionadoParaRefazer = Object.assign({}, item, { _idx: idx });
+
+            document.querySelectorAll('#tabelaAtendimentos tr').forEach(tr => tr.classList.remove('linha-selecionada-refazer'));
+            const trAtual = document.getElementById(`linhaLancamento_${idx}`);
+            if (trAtual) trAtual.classList.add('linha-selecionada-refazer');
+        }
+
+        function prepararRefazerLancamento() {
+            const statusDiv = document.getElementById('mensagemStatus');
+            const matAtual = document.getElementById('matriculaAssistido').value.trim();
+
+            if (!matAtual || !lancamentoSelecionadoParaRefazer) {
+                statusDiv.style.color = "#b45309";
+                statusDiv.innerText = "Atenção: Selecione um assistido e marque na tabela qual lançamento deseja refazer.";
+                return;
+            }
+
+            const item = lancamentoSelecionadoParaRefazer;
+            const servicosOriginais = [];
+            if (String(item.banho).toUpperCase() === "SIM") servicosOriginais.push("Banho");
+            if (String(item.janta).toUpperCase() === "SIM") servicosOriginais.push("Janta / Alimentação");
+            if (String(item.curativos).toUpperCase() === "SIM") servicosOriginais.push("Curativos / Saúde");
+
+            const resumoOriginal = servicosOriginais.length > 0 ? servicosOriginais.join(", ") : "Nenhum serviço";
+            const dataHoraOriginal = formatarDataHoraBR(item.carimbo || item.dataAcao);
+
+            const confirma = confirm(
+                `⚠️ ALERTA DE ALTERAÇÃO DE REGISTRO E ESTATÍSTICAS\n\n` +
+                `Você vai refazer o lançamento de:\n` +
+                `• Assistido: ${item.nomeAssistido || matAtual}\n` +
+                `• Data/Hora original: ${dataHoraOriginal}\n` +
+                `• Serviços anteriores: ${resumoOriginal}\n\n` +
+                `Essa ação alterará o banco de dados e os totais estatísticos (sem duplicar o registro).\n` +
+                `Deseja carregar este lançamento para edição agora?`
+            );
+
+            if (!confirma) return;
+
+            modoRefazerAtivo = true;
+
+            if (item.dataAcao) {
+                const rawData = String(item.dataAcao).trim();
+                if (/^\d{4}-\d{2}-\d{2}/.test(rawData)) {
+                    document.getElementById('dataAtendimento').value = rawData.substring(0, 10);
+                } else if (/^\d{2}\/\d{2}\/\d{4}/.test(rawData)) {
+                    const p = rawData.substring(0, 10).split('/');
+                    document.getElementById('dataAtendimento').value = `${p[2]}-${p[1]}-${p[0]}`;
+                }
+            }
+
+            document.getElementById('checkBanho').checked = String(item.banho).toUpperCase() === "SIM";
+            document.getElementById('checkJanta').checked = String(item.janta).toUpperCase() === "SIM";
+            document.getElementById('checkCurativos').checked = String(item.curativos).toUpperCase() === "SIM";
+
+            const boxAlerta = document.getElementById('alertaRefazerBox');
+            const textoAlerta = document.getElementById('textoAlertaRefazer');
+            boxAlerta.classList.add('ativo');
+            textoAlerta.innerText = ` Alterando lançamento de ${dataHoraOriginal} (${resumoOriginal}). Ajuste os campos/serviços e clique em "Confirmar e Refazer Lançamento" para atualizar o banco e as estatísticas.`;
+
+            const btnSubmit = document.getElementById('btnSubmitAtendimento');
+            btnSubmit.classList.add('modo-refazer');
+            btnSubmit.innerHTML = `<i class="fa-solid fa-rotate-left"></i> Confirmar e Refazer Lançamento`;
+
+            statusDiv.style.color = "#b45309";
+            statusDiv.innerText = "Lançamento carregado para correção. Confirme os dados antes de gravar.";
+        }
+
+        function cancelarModoRefazerSilencioso() {
+            modoRefazerAtivo = false;
+            lancamentoSelecionadoParaRefazer = null;
+            const boxAlerta = document.getElementById('alertaRefazerBox');
+            if (boxAlerta) boxAlerta.classList.remove('ativo');
+            const btnSubmit = document.getElementById('btnSubmitAtendimento');
+            if (btnSubmit) {
+                btnSubmit.classList.remove('modo-refazer');
+                btnSubmit.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Gravar Atendimento no Sistema`;
+            }
         }
 
         function atualizarRodapeEstatistico(totalAtendimentos, banhos, jantas, curativos) {
@@ -642,21 +759,63 @@
                 return;
             }
 
+            const matriculaVal = document.getElementById('matriculaAssistido').value.trim();
+            const nomeAssistidoVal = document.getElementById('nomeAssistidoBusca').value.trim();
+            const sexoVal = document.getElementById('sexoAssistido').value.trim();
+            const dataAcaoVal = document.getElementById('dataAtendimento').value;
             const nomeOpGravacao = operadorAtivo.nome || operadorAtivo.name || operadorAtivo.username || operadorAtivo.usuario || "Sistema";
-            const payload = {
-                action: "inserirAtendimento",
-                matricula: document.getElementById('matriculaAssistido').value.trim(),
-                nomeAssistido: document.getElementById('nomeAssistidoBusca').value.trim(),
-                sexo: document.getElementById('sexoAssistido').value.trim(),
-                banho: banho,
-                janta: janta,
-                curativos: curativos,
-                dataAcao: document.getElementById('dataAtendimento').value,
-                operador: nomeOpGravacao
-            };
+
+            if (modoRefazerAtivo && lancamentoSelecionadoParaRefazer) {
+                const servicosNovos = [];
+                if (banho) servicosNovos.push("Banho");
+                if (janta) servicosNovos.push("Janta / Alimentação");
+                if (curativos) servicosNovos.push("Curativos / Saúde");
+
+                const confirmaFinal = confirm(
+                    `⚠️ CONFIRMAR ALTERAÇÃO DEFINITIVA DO LANÇAMENTO\n\n` +
+                    `Assistido: ${nomeAssistidoVal} (${matriculaVal})\n` +
+                    `Data: ${dataAcaoVal}\n` +
+                    `Novos Serviços: ${servicosNovos.join(", ")}\n\n` +
+                    `O registro original será substituído no banco de dados e os indicadores estatísticos serão recalculados sem duplicidade.\n\n` +
+                    `Tem certeza que deseja prosseguir?`
+                );
+
+                if (!confirmaFinal) {
+                    statusDiv.style.color = "#b45309";
+                    statusDiv.innerText = "Alteração cancelada pelo operador. Nenhum dado foi modificado.";
+                    return;
+                }
+            }
+
+            const payload = modoRefazerAtivo && lancamentoSelecionadoParaRefazer
+                ? {
+                    action: "atualizarAtendimento",
+                    linhaPlanilha: lancamentoSelecionadoParaRefazer.linhaPlanilha || "",
+                    carimboOriginal: lancamentoSelecionadoParaRefazer.carimbo || "",
+                    matriculaOriginal: lancamentoSelecionadoParaRefazer.matricula || matriculaVal,
+                    matricula: matriculaVal,
+                    nomeAssistido: nomeAssistidoVal,
+                    sexo: sexoVal,
+                    banho: banho,
+                    janta: janta,
+                    curativos: curativos,
+                    dataAcao: dataAcaoVal,
+                    operador: nomeOpGravacao
+                }
+                : {
+                    action: "inserirAtendimento",
+                    matricula: matriculaVal,
+                    nomeAssistido: nomeAssistidoVal,
+                    sexo: sexoVal,
+                    banho: banho,
+                    janta: janta,
+                    curativos: curativos,
+                    dataAcao: dataAcaoVal,
+                    operador: nomeOpGravacao
+                };
 
             statusDiv.style.color = "#0284c7";
-            statusDiv.innerText = "Gravando atendimento na nuvem...";
+            statusDiv.innerText = modoRefazerAtivo ? "Atualizando lançamento e estatísticas na nuvem..." : "Gravando atendimento na nuvem...";
 
             fetch(API_URL, {
                 method: "POST",
@@ -667,14 +826,14 @@
             .then(data => {
                 if (data.status === "sucesso") {
                     statusDiv.style.color = "green";
-                    statusDiv.innerText = "Atendimento gravado com sucesso!";
+                    statusDiv.innerText = data.message || (modoRefazerAtivo ? "Lançamento refeito com sucesso!" : "Atendimento gravado com sucesso!");
                     
-                    // 🟢 LIMPEZA TOTAL PÓS-GRAVAÇÃO (Mantendo apenas a data)
                     document.getElementById('formAtendimento').reset();
                     document.getElementById('dataAtendimento').value = new Date().toISOString().split('T')[0];
+                    cancelarModoRefazerSilencioso();
                     
-                    // Reseta variáveis globais e painéis visuais de seleção
                     assistidoSelecionadoGlobal = null;
+                    lancamentosRecentesCarregados = [];
                     document.getElementById('painelAssistidoSelecionado').innerHTML = "";
                     document.getElementById('nomeSocialAssistido').value = "---";
                     document.getElementById('sexoAssistido').value = "";
@@ -683,13 +842,12 @@
                     const imgPre = document.getElementById('avatarSexoPreview');
                     if (imgPre) imgPre.src = "imagens/AvatarPessoaNeutra.png";
 
-                    // Reseta os contadores do histórico e a tabela inferior
                     document.getElementById('histBanhos').innerText = "0";
                     document.getElementById('histJantas').innerText = "0";
                     document.getElementById('histCurativos').innerText = "0";
                     document.getElementById('tituloHistoricoAssistido').innerText = "Histórico Acumulado do Assistido: Selecione um assistido";
                     
-                    document.getElementById('tabelaAtendimentos').innerHTML = `<tr><td colspan="8" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>`;
+                    document.getElementById('tabelaAtendimentos').innerHTML = `<tr><td colspan="9" style="text-align: center; color: #64748b;">Selecione um assistido para visualizar a movimentação recente...</td></tr>`;
                     atualizarRodapeEstatistico(0, 0, 0, 0);
 
                     setTimeout(() => { statusDiv.innerText = ""; }, 4000);
@@ -707,3 +865,85 @@
 </body>
 </html>
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC. -->
+```[cite: 17]
+
+---
+
+### 2. Atualização necessária no `Código.gs` (v.3.1.204)
+
+Na seção **3. REGISTRO E CONSULTA DE ATENDIMENTOS (Aba "Atendimentos")** do `Código.gs`, atualize `consultarAtendimentos` para incluir `linhaPlanilha` e adicione o bloco `atualizarAtendimento` logo em seguida[cite: 18]:
+
+```javascript
+    if (action === "consultarAtendimentos") {
+      var sheet = ss.getSheetByName("Atendimentos");
+      if (!sheet) return jsonResponse({ status: "encontrado", lista: [] });
+      var rows = sheet.getDataRange().getValues();
+      var lista = [];
+
+      for (var i = 1; i < rows.length; i++) {
+        var r = rows[i];
+        lista.push({
+          linhaPlanilha: i + 1,
+          carimbo: r[0], matricula: r[1], nomeAssistido: r[2], sexo: r[3],
+          banho: r[4], janta: r[5], curativos: r[6], operador: r[7],
+          dataAcao: r[8], horaTermino: r[9]
+        });
+      }
+      return jsonResponse({ status: "encontrado", lista: lista });
+    }
+
+    if (action === "atualizarAtendimento") {
+      var sheet = ss.getSheetByName("Atendimentos");
+      if (!sheet) return jsonResponse({ status: "erro", message: "Aba Atendimentos não encontrada." });
+
+      var rows = sheet.getDataRange().getValues();
+      var linhaAlvo = parseInt(data.linhaPlanilha, 10);
+      var carimboOrigStr = String(data.carimboOriginal || "").trim();
+      var matOrigStr = String(data.matriculaOriginal || data.matricula || "").trim();
+      var linhaEncontrada = 0;
+
+      if (linhaAlvo >= 2 && linhaAlvo <= rows.length) {
+        var rCheck = rows[linhaAlvo - 1];
+        if (!matOrigStr || String(rCheck[1] || "").trim() === matOrigStr) {
+          linhaEncontrada = linhaAlvo;
+        }
+      }
+
+      if (!linhaEncontrada && carimboOrigStr) {
+        for (var k = 1; k < rows.length; k++) {
+          if (String(rows[k][0] || "").trim() === carimboOrigStr &&
+              (!matOrigStr || String(rows[k][1] || "").trim() === matOrigStr)) {
+            linhaEncontrada = k + 1;
+            break;
+          }
+        }
+      }
+
+      if (!linhaEncontrada) {
+        return jsonResponse({ status: "erro", message: "Lançamento original não localizado para atualização." });
+      }
+
+      var dataAcaoAtual = data.dataAcao || "";
+      var agoraRefazer = new Date();
+      var horaAtualRefazer = Utilities.formatDate(agoraRefazer, "America/Sao_Paulo", "HH:mm:ss");
+      var carimboAtualizado = dataAcaoAtual
+        ? (dataAcaoAtual.split("-").reverse().join("/") + " " + horaAtualRefazer)
+        : Utilities.formatDate(agoraRefazer, "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
+
+      sheet.getRange(linhaEncontrada, 1).setValue(carimboAtualizado);
+      sheet.getRange(linhaEncontrada, 2).setValue(data.matricula || "");
+      sheet.getRange(linhaEncontrada, 3).setValue(data.nomeAssistido || "");
+      sheet.getRange(linhaEncontrada, 4).setValue(data.sexo || "");
+      sheet.getRange(linhaEncontrada, 5).setValue(data.banho ? "SIM" : "NÃO");
+      sheet.getRange(linhaEncontrada, 6).setValue(data.janta ? "SIM" : "NÃO");
+      sheet.getRange(linhaEncontrada, 7).setValue(data.curativos ? "SIM" : "NÃO");
+      sheet.getRange(linhaEncontrada, 8).setValue(data.operador || "Sistema");
+      sheet.getRange(linhaEncontrada, 9).setValue(dataAcaoAtual);
+
+      return jsonResponse({ status: "sucesso", message: "Lançamento refeito e atualizado com sucesso sem duplicidade!" });
+    }
+```[cite: 18]
+
+*(Lembre-se de implantar uma nova versão do Web App no Google Apps Script após colar o bloco no `Código.gs` para que a `API_URL` do `config.js` passe a reconhecer `atualizarAtendimento`.)*[cite: 18, 19]
+
+Como ficou o visual e o fluxo desse botão **Refazer Lançamento** após o **`+ Novo`** na sua tela?
