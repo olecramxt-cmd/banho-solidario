@@ -2,10 +2,10 @@
 <!-- QUADRO DE CONTROLE DE VERSÃO - SISTEMAS iPeC                                   -->
 <!-- ============================================================================== -->
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.                         -->
-<!-- Programa: atendimentos.html. Versão do Módulo: v.2.17.001                      -->
-<!-- Data de atualização: 05/12/2026 - 03:50                                        -->
-<!-- Descrição: Atendimentos com botão Refazer Lançamento após + Novo, alerta de   -->
-<!--            confirmação e atualização sem duplicidade na base e estatísticas.   -->
+<!-- Programa: atendimentos.html. Versão do Módulo: v.2.17.002                      -->
+<!-- Data de atualização: 05/12/2026 - 04:26                                        -->
+<!-- Descrição: Atendimentos com bloqueio anti-duplicidade, sinal de alerta visual  -->
+<!--            e botão Refazer Lançamento com atualização sem duplicidade.         -->
 <!-- ============================================================================== -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -77,6 +77,8 @@
         .btn-salvar:hover { background: #6d28d9; }
         .btn-salvar.modo-refazer { background: var(--alert-color); }
         .btn-salvar.modo-refazer:hover { background: var(--alert-hover); }
+        .btn-salvar.bloqueado-duplicidade { background: #991b1b; opacity: 0.92; }
+        .btn-salvar.bloqueado-duplicidade:hover { background: #7f1d1d; }
 
         .btn-novo-cadastro { background-color: var(--secondary-color); color: white; border: none; padding: 0 14px; border-radius: 8px; font-weight: 500; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; text-decoration: none; height: 46px; white-space: nowrap; }
         .btn-novo-cadastro:hover { background-color: #6d28d9; color: white; }
@@ -84,8 +86,11 @@
         .btn-refazer-lancamento { background-color: var(--alert-color); color: white; border: none; padding: 0 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.2s; height: 46px; white-space: nowrap; }
         .btn-refazer-lancamento:hover { background-color: var(--alert-hover); }
 
-        .alerta-refazer-box { display: none; margin-bottom: 15px; padding: 12px 14px; border-radius: 10px; background: #fffbeb; border: 1px solid #f59e0b; border-left: 5px solid var(--alert-color); color: #92400e; font-size: 0.88rem; }
+        .alerta-refazer-box { display: none; margin-bottom: 15px; padding: 12px 14px; border-radius: 10px; background: #fffbeb; border: 1px solid #f59e0b; border-left: 5px solid var(--alert-color); color: #92400e; font-size: 0.88rem; line-height: 1.5; }
         .alerta-refazer-box.ativo { display: block; }
+
+        .alerta-duplicidade-box { display: none; margin-bottom: 15px; padding: 13px 15px; border-radius: 10px; background: #fef2f2; border: 1px solid #ef4444; border-left: 5px solid #dc2626; color: #991b1b; font-size: 0.89rem; line-height: 1.5; }
+        .alerta-duplicidade-box.ativo { display: block; }
 
         .section-title { font-size: 1.1rem; color: var(--secondary-color); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--accent-color); padding-bottom: 8px; flex-wrap: wrap; }
         @media(min-width: 768px) { .section-title { font-size: 1.2rem; } }
@@ -162,6 +167,7 @@
         let lancamentosRecentesCarregados = [];
         let lancamentoSelecionadoParaRefazer = null;
         let modoRefazerAtivo = false;
+        let lancamentoDuplicadoAtual = null;
 
         function toggleMenu() {
             document.getElementById('sideMenu').classList.toggle('active');
@@ -173,6 +179,23 @@
             let match = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
             if (match && match[1]) return `https://lh3.googleusercontent.com/d/${match[1]}`;
             return url;
+        }
+
+        function normalizarDataIsoCliente(dataStr) {
+            if (!dataStr) return "";
+            let s = String(dataStr).trim();
+            let mIso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+            if (mIso) return mIso[1];
+            let mBr = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+            if (mBr) return `${mBr[3]}-${mBr[2]}-${mBr[1]}`;
+            let d = new Date(s);
+            if (!isNaN(d.getTime())) {
+                let ano = d.getFullYear();
+                let mes = String(d.getMonth() + 1).padStart(2, '0');
+                let dia = String(d.getDate()).padStart(2, '0');
+                return `${ano}-${mes}-${dia}`;
+            }
+            return "";
         }
 
         function formatarDataHoraBR(dataStr) {
@@ -282,6 +305,11 @@
             <span id="operadorLogadoBadge" style="font-size: 0.85rem; font-weight: 600; color: var(--secondary-color);">Operador: ---</span>
         </div>
 
+        <div id="alertaDuplicidadeBox" class="alerta-duplicidade-box" role="alert">
+            <strong><i class="fa-solid fa-bell"></i> Sinal de Alerta — Lançamento Já Realizado:</strong>
+            <span id="textoAlertaDuplicidade"></span>
+        </div>
+
         <div id="alertaRefazerBox" class="alerta-refazer-box">
             <strong><i class="fa-solid fa-triangle-exclamation"></i> Modo Refazer Lançamento Ativo:</strong>
             <span id="textoAlertaRefazer"></span>
@@ -291,7 +319,7 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label>Data do Atendimento</label>
-                    <input type="date" id="dataAtendimento" class="form-control" required>
+                    <input type="date" id="dataAtendimento" class="form-control" onchange="verificarDuplicidadeNaTela()" required>
                 </div>
                 <div class="form-group">
                     <label>Nome do Assistido</label>
@@ -421,6 +449,7 @@
                 assistidoSelecionadoGlobal = null;
                 lancamentosRecentesCarregados = [];
                 cancelarModoRefazerSilencioso();
+                limparAlertaDuplicidade();
                 document.getElementById('painelAssistidoSelecionado').innerHTML = "";
                 document.getElementById('sexoAssistido').value = "";
                 document.getElementById('matriculaAssistido').value = "";
@@ -482,6 +511,7 @@
         function selecionarAssistido(reg) {
             assistidoSelecionadoGlobal = reg;
             cancelarModoRefazerSilencioso();
+            limparAlertaDuplicidade();
             
             document.getElementById('nomeAssistidoBusca').value = reg.nomeCompleto || reg.nome || "";
             document.getElementById('nomeSocialAssistido').value = reg.nomeSocial || "---";
@@ -603,6 +633,7 @@
                     if (filtrados.length === 0) {
                         tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #64748b;">Nenhum atendimento registrado para este assistido nos últimos 12 meses.</td></tr>`;
                         atualizarRodapeEstatistico(0, 0, 0, 0);
+                        verificarDuplicidadeNaTela();
                         return;
                     }
 
@@ -639,15 +670,78 @@
                     });
 
                     atualizarRodapeEstatistico(filtrados.length, totalBanhos, totalJantas, totalCurativos);
+                    verificarDuplicidadeNaTela();
                 } else {
                     tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #64748b;">Nenhum atendimento registrado no sistema.</td></tr>`;
                     atualizarRodapeEstatistico(0, 0, 0, 0);
+                    verificarDuplicidadeNaTela();
                 }
             })
             .catch(() => {
                 tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: red;">Erro ao carregar atendimentos.</td></tr>`;
                 atualizarRodapeEstatistico(0, 0, 0, 0);
             });
+        }
+
+        function verificarDuplicidadeNaTela() {
+            const matAtual = document.getElementById('matriculaAssistido').value.trim();
+            const dataAtual = document.getElementById('dataAtendimento').value.trim();
+            const boxDup = document.getElementById('alertaDuplicidadeBox');
+            const textoDup = document.getElementById('textoAlertaDuplicidade');
+            const btnSubmit = document.getElementById('btnSubmitAtendimento');
+
+            if (modoRefazerAtivo || !matAtual || !dataAtual || lancamentosRecentesCarregados.length === 0) {
+                limparAlertaDuplicidade();
+                return null;
+            }
+
+            const idxExistente = lancamentosRecentesCarregados.findIndex(at => {
+                const matItem = String(at.matricula || "").trim();
+                const dataItem = normalizarDataIsoCliente(at.dataAcao) || normalizarDataIsoCliente(at.carimbo);
+                return matItem === matAtual && dataItem === dataAtual;
+            });
+
+            if (idxExistente !== -1) {
+                const existente = lancamentosRecentesCarregados[idxExistente];
+                lancamentoDuplicadoAtual = Object.assign({}, existente, { _idx: idxExistente });
+
+                const servs = [];
+                if (String(existente.banho).toUpperCase() === "SIM") servs.push("Banho");
+                if (String(existente.janta).toUpperCase() === "SIM") servs.push("Janta");
+                if (String(existente.curativos).toUpperCase() === "SIM") servs.push("Curativos");
+                const resumoServs = servs.length > 0 ? servs.join(", ") : "Nenhum";
+                const dataBr = dataAtual.split("-").reverse().join("/");
+
+                textoDup.innerHTML = ` Já foi feito o lançamento do assistido <strong>${existente.nomeAssistido || matAtual}</strong> na data <strong>${dataBr}</strong> (Serviços: <strong>${resumoServs}</strong>). Para evitar duplicidade, um novo lançamento está bloqueado — se quiser refazer, selecione o lançamento na tabela e acione o botão <strong>"Refazer Lançamento"</strong>.`;
+                boxDup.classList.add('ativo');
+
+                if (btnSubmit) {
+                    btnSubmit.classList.add('bloqueado-duplicidade');
+                    btnSubmit.innerHTML = `<i class="fa-solid fa-ban"></i> Lançamento Bloqueado (Já Cadastrado Nesta Data)`;
+                }
+
+                const radioEl = document.querySelector(`input[name="radioLancamentoRefazer"][value="${idxExistente}"]`);
+                if (radioEl && !lancamentoSelecionadoParaRefazer) {
+                    radioEl.checked = true;
+                    selecionarLancamentoParaRefazer(idxExistente);
+                }
+
+                return lancamentoDuplicadoAtual;
+            } else {
+                limparAlertaDuplicidade();
+                return null;
+            }
+        }
+
+        function limparAlertaDuplicidade() {
+            lancamentoDuplicadoAtual = null;
+            const boxDup = document.getElementById('alertaDuplicidadeBox');
+            if (boxDup) boxDup.classList.remove('ativo');
+            const btnSubmit = document.getElementById('btnSubmitAtendimento');
+            if (btnSubmit && !modoRefazerAtivo) {
+                btnSubmit.classList.remove('bloqueado-duplicidade');
+                btnSubmit.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Gravar Atendimento no Sistema`;
+            }
         }
 
         function selecionarLancamentoParaRefazer(idx) {
@@ -693,6 +787,7 @@
             if (!confirma) return;
 
             modoRefazerAtivo = true;
+            limparAlertaDuplicidade();
 
             if (item.dataAcao) {
                 const rawData = String(item.dataAcao).trim();
@@ -714,6 +809,7 @@
             textoAlerta.innerText = ` Alterando lançamento de ${dataHoraOriginal} (${resumoOriginal}). Ajuste os campos/serviços e clique em "Confirmar e Refazer Lançamento" para atualizar o banco e as estatísticas.`;
 
             const btnSubmit = document.getElementById('btnSubmitAtendimento');
+            btnSubmit.classList.remove('bloqueado-duplicidade');
             btnSubmit.classList.add('modo-refazer');
             btnSubmit.innerHTML = `<i class="fa-solid fa-rotate-left"></i> Confirmar e Refazer Lançamento`;
 
@@ -729,6 +825,7 @@
             const btnSubmit = document.getElementById('btnSubmitAtendimento');
             if (btnSubmit) {
                 btnSubmit.classList.remove('modo-refazer');
+                btnSubmit.classList.remove('bloqueado-duplicidade');
                 btnSubmit.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Gravar Atendimento no Sistema`;
             }
         }
@@ -764,6 +861,23 @@
             const sexoVal = document.getElementById('sexoAssistido').value.trim();
             const dataAcaoVal = document.getElementById('dataAtendimento').value;
             const nomeOpGravacao = operadorAtivo.nome || operadorAtivo.name || operadorAtivo.username || operadorAtivo.usuario || "Sistema";
+
+            // Bloqueio preventivo no envio caso já exista lançamento para o assistido na mesma data
+            if (!modoRefazerAtivo) {
+                const dup = verificarDuplicidadeNaTela();
+                if (dup) {
+                    const dataBr = dataAcaoVal.split("-").reverse().join("/");
+                    alert(
+                        `⚠️ SINAL DE ALERTA — LANÇAMENTO JÁ REALIZADO\n\n` +
+                        `Já foi feito o lançamento do assistido ${nomeAssistidoVal} (${matriculaVal}) na data ${dataBr}.\n\n` +
+                        `Para evitar duplicidade, um novo cadastro não é permitido.\n` +
+                        `Se quiser refazer, selecione o lançamento na tabela e acione o botão "Refazer Lançamento".`
+                    );
+                    statusDiv.style.color = "#dc2626";
+                    statusDiv.innerText = "Bloqueado: Já foi feito o lançamento do assistido nesta data. Se quiser refazer, acione o botão \"Refazer Lançamento\".";
+                    return;
+                }
+            }
 
             if (modoRefazerAtivo && lancamentoSelecionadoParaRefazer) {
                 const servicosNovos = [];
@@ -831,6 +945,7 @@
                     document.getElementById('formAtendimento').reset();
                     document.getElementById('dataAtendimento').value = new Date().toISOString().split('T')[0];
                     cancelarModoRefazerSilencioso();
+                    limparAlertaDuplicidade();
                     
                     assistidoSelecionadoGlobal = null;
                     lancamentosRecentesCarregados = [];
@@ -852,8 +967,17 @@
 
                     setTimeout(() => { statusDiv.innerText = ""; }, 4000);
                 } else {
-                    statusDiv.style.color = "red";
+                    statusDiv.style.color = "#dc2626";
                     statusDiv.innerText = data.message || "Erro ao gravar atendimento.";
+                    if (data.duplicado) {
+                        const boxDup = document.getElementById('alertaDuplicidadeBox');
+                        const textoDup = document.getElementById('textoAlertaDuplicidade');
+                        if (boxDup && textoDup) {
+                            textoDup.innerText = " " + data.message.replace(/^⚠️\s*Bloqueio de Duplicidade:\s*/i, "");
+                            boxDup.classList.add('ativo');
+                        }
+                        alert(data.message);
+                    }
                 }
             })
             .catch(() => {
@@ -865,85 +989,3 @@
 </body>
 </html>
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC. -->
-```[cite: 17]
-
----
-
-### 2. Atualização necessária no `Código.gs` (v.3.1.204)
-
-Na seção **3. REGISTRO E CONSULTA DE ATENDIMENTOS (Aba "Atendimentos")** do `Código.gs`, atualize `consultarAtendimentos` para incluir `linhaPlanilha` e adicione o bloco `atualizarAtendimento` logo em seguida[cite: 18]:
-
-```javascript
-    if (action === "consultarAtendimentos") {
-      var sheet = ss.getSheetByName("Atendimentos");
-      if (!sheet) return jsonResponse({ status: "encontrado", lista: [] });
-      var rows = sheet.getDataRange().getValues();
-      var lista = [];
-
-      for (var i = 1; i < rows.length; i++) {
-        var r = rows[i];
-        lista.push({
-          linhaPlanilha: i + 1,
-          carimbo: r[0], matricula: r[1], nomeAssistido: r[2], sexo: r[3],
-          banho: r[4], janta: r[5], curativos: r[6], operador: r[7],
-          dataAcao: r[8], horaTermino: r[9]
-        });
-      }
-      return jsonResponse({ status: "encontrado", lista: lista });
-    }
-
-    if (action === "atualizarAtendimento") {
-      var sheet = ss.getSheetByName("Atendimentos");
-      if (!sheet) return jsonResponse({ status: "erro", message: "Aba Atendimentos não encontrada." });
-
-      var rows = sheet.getDataRange().getValues();
-      var linhaAlvo = parseInt(data.linhaPlanilha, 10);
-      var carimboOrigStr = String(data.carimboOriginal || "").trim();
-      var matOrigStr = String(data.matriculaOriginal || data.matricula || "").trim();
-      var linhaEncontrada = 0;
-
-      if (linhaAlvo >= 2 && linhaAlvo <= rows.length) {
-        var rCheck = rows[linhaAlvo - 1];
-        if (!matOrigStr || String(rCheck[1] || "").trim() === matOrigStr) {
-          linhaEncontrada = linhaAlvo;
-        }
-      }
-
-      if (!linhaEncontrada && carimboOrigStr) {
-        for (var k = 1; k < rows.length; k++) {
-          if (String(rows[k][0] || "").trim() === carimboOrigStr &&
-              (!matOrigStr || String(rows[k][1] || "").trim() === matOrigStr)) {
-            linhaEncontrada = k + 1;
-            break;
-          }
-        }
-      }
-
-      if (!linhaEncontrada) {
-        return jsonResponse({ status: "erro", message: "Lançamento original não localizado para atualização." });
-      }
-
-      var dataAcaoAtual = data.dataAcao || "";
-      var agoraRefazer = new Date();
-      var horaAtualRefazer = Utilities.formatDate(agoraRefazer, "America/Sao_Paulo", "HH:mm:ss");
-      var carimboAtualizado = dataAcaoAtual
-        ? (dataAcaoAtual.split("-").reverse().join("/") + " " + horaAtualRefazer)
-        : Utilities.formatDate(agoraRefazer, "America/Sao_Paulo", "dd/MM/yyyy HH:mm:ss");
-
-      sheet.getRange(linhaEncontrada, 1).setValue(carimboAtualizado);
-      sheet.getRange(linhaEncontrada, 2).setValue(data.matricula || "");
-      sheet.getRange(linhaEncontrada, 3).setValue(data.nomeAssistido || "");
-      sheet.getRange(linhaEncontrada, 4).setValue(data.sexo || "");
-      sheet.getRange(linhaEncontrada, 5).setValue(data.banho ? "SIM" : "NÃO");
-      sheet.getRange(linhaEncontrada, 6).setValue(data.janta ? "SIM" : "NÃO");
-      sheet.getRange(linhaEncontrada, 7).setValue(data.curativos ? "SIM" : "NÃO");
-      sheet.getRange(linhaEncontrada, 8).setValue(data.operador || "Sistema");
-      sheet.getRange(linhaEncontrada, 9).setValue(dataAcaoAtual);
-
-      return jsonResponse({ status: "sucesso", message: "Lançamento refeito e atualizado com sucesso sem duplicidade!" });
-    }
-```[cite: 18]
-
-*(Lembre-se de implantar uma nova versão do Web App no Google Apps Script após colar o bloco no `Código.gs` para que a `API_URL` do `config.js` passe a reconhecer `atualizarAtendimento`.)*[cite: 18, 19]
-
-Como ficou o visual e o fluxo desse botão **Refazer Lançamento** após o **`+ Novo`** na sua tela?
