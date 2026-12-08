@@ -476,7 +476,6 @@ async function gerarPdfTermoLegal() {
             const opcoes = { day: 'numeric', month: 'long', year: 'numeric' };
             document.getElementById('dataAtualExtenso').innerText = hoje.toLocaleDateString('pt-BR', opcoes);
 
-            // Garante que os campos atuais da tela estejam sincronizados antes de gerar
             atualizarCamposImpressao({
                 nome: document.getElementById('volNome').value.trim(),
                 nomeSocial: document.getElementById('volNomeSocial').value.trim(),
@@ -495,6 +494,13 @@ async function gerarPdfTermoLegal() {
             });
 
             const elemento = document.getElementById('termoImpressaoContainer');
+
+            // Posiciona fora da área visível sem afetar a rolagem da tela
+            elemento.style.position = 'fixed';
+            elemento.style.left = '-10000px';
+            elemento.style.top = '0';
+            elemento.style.width = '720px';
+            elemento.style.zIndex = '-1';
             elemento.style.display = 'block';
 
             const imgLogo = document.getElementById('logoTermoPdf');
@@ -512,15 +518,32 @@ async function gerarPdfTermoLegal() {
                 margin:       [6, 6, 6, 6],
                 filename:     nomeArquivo,
                 image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 760 },
+                html2canvas:  {
+                    scale: 2,
+                    useCORS: true,
+                    x: 0,
+                    y: 0,
+                    scrollX: 0,
+                    scrollY: 0,
+                    windowWidth: 720
+                },
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
-            html2pdf().from(elemento).set(opt).save().then(() => {
+            const restaurarElemento = () => {
                 elemento.style.display = 'none';
-            }).catch(() => {
-                elemento.style.display = 'none';
-            });
+                elemento.style.position = '';
+                elemento.style.left = '';
+                elemento.style.top = '';
+                elemento.style.width = '720px';
+                elemento.style.zIndex = '';
+            };
+
+            try {
+                await html2pdf().from(elemento).set(opt).save();
+            } finally {
+                restaurarElemento();
+            }
         }
     </script>
 </body>
