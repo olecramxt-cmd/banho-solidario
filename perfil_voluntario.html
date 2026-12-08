@@ -470,7 +470,7 @@
             });
         }
 
-        async function gerarPdfTermoLegal() {
+async function gerarPdfTermoLegal() {
             const hoje = new Date();
             const opcoes = { day: 'numeric', month: 'long', year: 'numeric' };
             document.getElementById('dataAtualExtenso').innerText = hoje.toLocaleDateString('pt-BR', opcoes);
@@ -493,12 +493,16 @@
             });
 
             const elemento = document.getElementById('termoImpressaoContainer');
+
+            // Mantém o elemento dentro da janela visível (evita tela vazia do html2canvas)
+            elemento.style.display = 'block';
             elemento.style.position = 'fixed';
-            elemento.style.left = '-10000px';
+            elemento.style.left = '0';
             elemento.style.top = '0';
             elemento.style.width = '720px';
-            elemento.style.zIndex = '-1';
-            elemento.style.display = 'block';
+            elemento.style.opacity = '0.01';
+            elemento.style.pointerEvents = 'none';
+            elemento.style.zIndex = '9999';
 
             const imgLogo = document.getElementById('logoTermoPdf');
             if (imgLogo && !imgLogo.complete) {
@@ -511,7 +515,7 @@
                 ]);
             }
 
-            await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 100)));
+            await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 150)));
 
             const nomeSeguro = (nomeVoluntarioAtual || "Voluntario").replace(/[^a-zA-ZÀ-ÿ0-9]/g, "_");
             const nomeArquivo = `PBS-${nomeSeguro}.pdf`;
@@ -523,6 +527,7 @@
                 html2canvas:  {
                     scale: 2,
                     useCORS: true,
+                    allowTaint: true,
                     backgroundColor: '#ffffff',
                     x: 0,
                     y: 0,
@@ -533,25 +538,24 @@
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
-            const restaurarElemento = () => {
-                elemento.style.display = 'none';
-                elemento.style.position = '';
-                elemento.style.left = '';
-                elemento.style.top = '';
-                elemento.style.width = '720px';
-                elemento.style.zIndex = '';
-            };
-
             try {
-                await html2pdf().from(elemento).set(opt).save();
+                await html2pdf().set(opt).from(elemento).toPdf().get('pdf').then(pdf => {
+                    pdf.save(nomeArquivo);
+                });
             } finally {
-                setTimeout(restaurarElemento, 300);
+                setTimeout(() => {
+                    elemento.style.display = 'none';
+                    elemento.style.position = '';
+                    elemento.style.left = '';
+                    elemento.style.top = '';
+                    elemento.style.width = '720px';
+                    elemento.style.opacity = '';
+                    elemento.style.pointerEvents = '';
+                    elemento.style.zIndex = '';
+                }, 400);
             }
         }
     </script>
 </body>
 </html>
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC. -->
-```[cite: 13]
-
-Assim que você salvar e testar a geração do PDF, me avise se saiu tudo certinho ou se quer ajustar mais alguma coisa!
