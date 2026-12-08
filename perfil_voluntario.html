@@ -471,88 +471,162 @@
         }
 
 async function gerarPdfTermoLegal() {
-            const hoje = new Date();
-            const opcoes = { day: 'numeric', month: 'long', year: 'numeric' };
-            document.getElementById('dataAtualExtenso').innerText = hoje.toLocaleDateString('pt-BR', opcoes);
-
-            atualizarCamposImpressao({
-                nome: document.getElementById('volNome').value.trim(),
-                nomeSocial: document.getElementById('volNomeSocial').value.trim(),
-                cpf: document.getElementById('volCpf').value.trim(),
-                nascimento: document.getElementById('volNascimento').value,
-                telefone: document.getElementById('volTelefone').value.trim(),
-                email: document.getElementById('volEmail').value.trim(),
-                endereco: document.getElementById('volEndereco').value.trim(),
-                disponibilidade: document.getElementById('volDisponibilidade').value.trim(),
-                higieneBanho: document.getElementById('cargoBanho').checked,
-                alimentacaoJanta: document.getElementById('cargoJanta').checked,
-                curativosSaude: document.getElementById('cargoCurativos').checked,
-                corteCabelo: document.getElementById('cargoCabelo').checked,
-                recepcaoTriagem: document.getElementById('cargoRecepcao').checked,
-                logisticaApoio: document.getElementById('cargoLogistica').checked
-            });
-
-            const elemento = document.getElementById('termoImpressaoContainer');
-
-            // Mantém o elemento dentro da janela visível (evita tela vazia do html2canvas)
-            elemento.style.display = 'block';
-            elemento.style.position = 'fixed';
-            elemento.style.left = '0';
-            elemento.style.top = '0';
-            elemento.style.width = '720px';
-            elemento.style.opacity = '0.01';
-            elemento.style.pointerEvents = 'none';
-            elemento.style.zIndex = '9999';
-
-            const imgLogo = document.getElementById('logoTermoPdf');
-            if (imgLogo && !imgLogo.complete) {
-                await Promise.race([
-                    new Promise(resolve => {
-                        imgLogo.onload = resolve;
-                        imgLogo.onerror = resolve;
-                    }),
-                    new Promise(resolve => setTimeout(resolve, 1500))
-                ]);
-            }
-
-            await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 150)));
-
-            const nomeSeguro = (nomeVoluntarioAtual || "Voluntario").replace(/[^a-zA-ZÀ-ÿ0-9]/g, "_");
-            const nomeArquivo = `PBS-${nomeSeguro}.pdf`;
-
-            const opt = {
-                margin:       [6, 6, 6, 6],
-                filename:     nomeArquivo,
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  {
-                    scale: 2,
-                    useCORS: true,
-                    allowTaint: true,
-                    backgroundColor: '#ffffff',
-                    x: 0,
-                    y: 0,
-                    scrollX: 0,
-                    scrollY: 0,
-                    windowWidth: 720
-                },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
-
             try {
-                await html2pdf().set(opt).from(elemento).toPdf().get('pdf').then(pdf => {
-                    pdf.save(nomeArquivo);
+                const JsPDFConstructor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+                if (!JsPDFConstructor) {
+                    alert("Biblioteca jsPDF não carregada. Verifique a conexão com a internet e recarregue a página.");
+                    return;
+                }
+
+                const nome = document.getElementById('volNome').value.trim() || "---";
+                const nomeSocial = document.getElementById('volNomeSocial').value.trim() || "Nenhum";
+                const cpf = document.getElementById('volCpf').value.trim() || "---";
+                const nascimento = formatarDataBR(document.getElementById('volNascimento').value);
+                const telefone = document.getElementById('volTelefone').value.trim() || "---";
+                const email = document.getElementById('volEmail').value.trim() || "---";
+                const endereco = document.getElementById('volEndereco').value.trim() || "---";
+                const disponibilidade = document.getElementById('volDisponibilidade').value.trim() || "---";
+
+                const cargosArr = [];
+                if (document.getElementById('cargoBanho').checked) cargosArr.push("Higiene e Banho");
+                if (document.getElementById('cargoJanta').checked) cargosArr.push("Alimentação / Janta");
+                if (document.getElementById('cargoCurativos').checked) cargosArr.push("Curativos e Saúde");
+                if (document.getElementById('cargoCabelo').checked) cargosArr.push("Corte de Cabelo");
+                if (document.getElementById('cargoRecepcao').checked) cargosArr.push("Recepção e Triagem");
+                if (document.getElementById('cargoLogistica').checked) cargosArr.push("Logística e Apoio Geral");
+                const cargosTexto = cargosArr.length > 0 ? cargosArr.join(", ") : "Nenhum cargo selecionado";
+
+                const hoje = new Date();
+                const dataExtenso = hoje.toLocaleDateString('pt-BR', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
                 });
-            } finally {
-                setTimeout(() => {
-                    elemento.style.display = 'none';
-                    elemento.style.position = '';
-                    elemento.style.left = '';
-                    elemento.style.top = '';
-                    elemento.style.width = '720px';
-                    elemento.style.opacity = '';
-                    elemento.style.pointerEvents = '';
-                    elemento.style.zIndex = '';
-                }, 400);
+
+                const doc = new JsPDFConstructor({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                const pageWidth = doc.internal.pageSize.getWidth(); // 210 mm
+                const marginX = 14;
+                const maxWidth = pageWidth - marginX * 2; // 182 mm
+                let y = 14;
+
+                const writeWrapped = (text, fontSize, style = 'normal', color = [31, 41, 55], lineHeight = 4.2, spaceAfter = 2.2) => {
+                    doc.setFont('helvetica', style);
+                    doc.setFontSize(fontSize);
+                    doc.setTextColor(color[0], color[1], color[2]);
+                    const lines = doc.splitTextToSize(String(text), maxWidth);
+                    doc.text(lines, marginX, y);
+                    y += lines.length * lineHeight + spaceAfter;
+                };
+
+                // Cabeçalho institucional
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(13);
+                doc.setTextColor(124, 58, 237);
+                doc.text("PROJETO BANHO SOLIDÁRIO", pageWidth / 2, y, { align: 'center' });
+                y += 4.5;
+
+                doc.setFont('helvetica', 'italic');
+                doc.setFontSize(9);
+                doc.setTextColor(14, 165, 233);
+                doc.text('"Cada gota, um ato de amor!"', pageWidth / 2, y, { align: 'center' });
+                y += 5;
+
+                doc.setDrawColor(124, 58, 237);
+                doc.setLineWidth(0.5);
+                doc.line(marginX, y, pageWidth - marginX, y);
+                y += 6;
+
+                // Título do Termo
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.setTextColor(15, 23, 42);
+                doc.text("TERMO DE ADESÃO AO SERVIÇO VOLUNTÁRIO", pageWidth / 2, y, { align: 'center' });
+                y += 4;
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text("(Em conformidade com a Lei Federal nº 9.608/1998 e os arts. 5º, inciso XXVIII, e 20 da Lei nº 10.406/2002 - Código Civil)", pageWidth / 2, y, { align: 'center' });
+                y += 6;
+
+                writeWrapped(
+                    "Por este instrumento particular, o(a) voluntário(a) qualificado(a) neste ato e a coordenação do Projeto Banho Solidário, desenvolvido no município de Unaí-Minas Gerais, celebram o presente Termo de Adesão ao Serviço Voluntário, regido pelas cláusulas e condições seguintes:",
+                    8.8, 'normal', [31, 41, 55], 3.8, 3
+                );
+
+                // Bloco 1 - Dados Cadastrais
+                doc.setFillColor(248, 250, 252);
+                doc.setDrawColor(124, 58, 237);
+                const blocoTop = y - 1;
+                doc.rect(marginX, blocoTop, maxWidth, 35, 'F');
+                doc.setLineWidth(0.8);
+                doc.line(marginX, blocoTop, marginX, blocoTop + 35);
+
+                writeWrapped("1. DADOS CADASTRAIS DO(A) VOLUNTÁRIO(A):", 8.8, 'bold', [15, 23, 42], 3.6, 1.2);
+                writeWrapped(`Nome Completo: ${nome}   |   Nome Social: ${nomeSocial}`, 8.4, 'normal', [31, 41, 55], 3.5, 1.0);
+                writeWrapped(`CPF: ${cpf}   |   Data de Nascimento: ${nascimento}`, 8.4, 'normal', [31, 41, 55], 3.5, 1.0);
+                writeWrapped(`Telefone / WhatsApp: ${telefone}   |   E-mail: ${email}`, 8.4, 'normal', [31, 41, 55], 3.5, 1.0);
+                writeWrapped(`Endereço Residencial: ${endereco}`, 8.4, 'normal', [31, 41, 55], 3.5, 1.0);
+                writeWrapped(`Cargos / Funções Pretendidas: ${cargosTexto}`, 8.4, 'normal', [31, 41, 55], 3.5, 1.0);
+                writeWrapped(`Disponibilidade: ${disponibilidade}`, 8.4, 'normal', [31, 41, 55], 3.5, 4);
+
+                // Cláusulas
+                writeWrapped("2. CLÁUSULA PRIMEIRA - DA NATUREZA DO SERVIÇO", 8.8, 'bold', [124, 58, 237], 3.6, 0.8);
+                writeWrapped(
+                    "O serviço voluntário é atividade não remunerada, sem vínculo empregatício, funcional ou encargo trabalhista, previdenciário ou afim, conforme disposto na Lei Federal nº 9.608, de 18 de fevereiro de 1998.",
+                    8.3, 'normal', [31, 41, 55], 3.5, 2.2
+                );
+
+                writeWrapped("3. CLÁUSULA SEGUNDA - DOS OBJETIVOS", 8.8, 'bold', [124, 58, 237], 3.6, 0.8);
+                writeWrapped(
+                    "O(A) voluntário(a) atuará nas ações humanitárias promovidas pelo Projeto Banho Solidário em Unaí-MG, colaborando nas áreas de higiene, acolhimento, saúde, alimentação e suporte logístico conforme sua disponibilidade e escolha.",
+                    8.3, 'normal', [31, 41, 55], 3.5, 2.2
+                );
+
+                writeWrapped("4. CLÁUSULA TERCEIRA - DA ÉTICA E CONDUTA", 8.8, 'bold', [124, 58, 237], 3.6, 0.8);
+                writeWrapped(
+                    "O(A) voluntário(a) compromete-se a zelar pelo sigilo das informações dos assistidos, primando pelo respeito, empatia, ética e respeito aos humanos durante a prestação das atividades.",
+                    8.3, 'normal', [31, 41, 55], 3.5, 2.2
+                );
+
+                writeWrapped("5. CLÁUSULA QUARTA - DA CESSÃO DE DIREITOS DE IMAGEM E VOZ", 8.8, 'bold', [124, 58, 237], 3.6, 0.8);
+                writeWrapped(
+                    "Em conformidade com os artigos 5º, inciso XXVIII, alínea 'a', e 20 da Lei nº 10.406/2002 (Código Civil), o(a) voluntário(a) cede e transfere ao Projeto Banho Solidário, a título gratuito, irrevogável e irretratável, os direitos de uso de sua imagem, voz, nome e depoimentos captados durante a realização das atividades voluntárias, para veiculação em quaisquer meios de comunicação oficiais do projeto, resguardando a moralidade e a dignidade institucional.",
+                    8.3, 'normal', [31, 41, 55], 3.5, 5);
+
+                // Data e assinaturas na mesma página A4
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9);
+                doc.setTextColor(31, 41, 55);
+                doc.text(`Unaí - MG, ${dataExtenso}.`, pageWidth / 2, y, { align: 'center' });
+
+                y += 16;
+                doc.setDrawColor(75, 85, 99);
+                doc.setLineWidth(0.4);
+
+                const colWidth = 76;
+                const esqX = marginX + 4;
+                const dirX = pageWidth - marginX - colWidth - 4;
+
+                doc.line(esqX, y, esqX + colWidth, y);
+                doc.line(dirX, y, dirX + colWidth, y);
+
+                y += 4;
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.5);
+                doc.text("Assinatura do(a) Voluntário(a)", esqX + colWidth / 2, y, { align: 'center' });
+                doc.text("Coordenação - Projeto Banho Solidário", dirX + colWidth / 2, y, { align: 'center' });
+
+                const nomeSeguro = (nome || "Voluntario").replace(/[^a-zA-ZÀ-ÿ0-9]/g, "_");
+                doc.save(`PBS-${nomeSeguro}.pdf`);
+            } catch (err) {
+                console.error("Erro ao gerar PDF:", err);
+                alert("Não foi possível gerar o PDF: " + (err.message || err));
             }
         }
     </script>
