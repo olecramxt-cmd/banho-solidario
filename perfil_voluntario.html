@@ -2,8 +2,8 @@
 <!-- QUADRO DE CONTROLE DE VERSÃO - SISTEMAS iPeC                                   -->
 <!-- ============================================================================== -->
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC.                         -->
-<!-- Programa: perfil_voluntario.html. Versão: v.3.8.2                              -->
-<!-- Data de atualização: 20/11/2026 - 15:48                                        -->
+<!-- Programa: perfil_voluntario.html. Versão: v.3.8.3                              -->
+<!-- Data de atualização: 08/12/2026 - 03:58                                        -->
 <!-- Descrição: Perfil sincronizado com a base centralizada de voluntários.         -->
 <!-- ============================================================================== -->
 <!DOCTYPE html>
@@ -222,7 +222,7 @@
         <div id="mensagemStatus"></div>
     </div>
 
-<!-- DOCUMENTO FORMATADO PARA GERAR O PDF (1 PÁGINA A4 GARANTIDA) -->
+    <!-- DOCUMENTO FORMATADO PARA GERAR O PDF (1 PÁGINA A4 GARANTIDA) -->
     <div id="termoImpressaoContainer" style="font-family: 'Poppins', sans-serif; color: #1f2937; line-height: 1.32; background: white; padding: 12px 18px; width: 720px; box-sizing: border-box;">
         <div style="text-align: center; border-bottom: 2px solid #7c3aed; padding-bottom: 6px; margin-bottom: 8px;">
             <img id="logoTermoPdf" src="Logo2_2.png" alt="Logo Projeto Banho Solidário" style="max-height: 44px; margin-bottom: 2px;">
@@ -306,7 +306,7 @@
             statusDiv.style.color = "#0284c7";
             statusDiv.innerText = "Carregando seus dados cadastrados...";
 
-fetch(API_URL, {
+            fetch(API_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
                 body: JSON.stringify({
@@ -381,7 +381,7 @@ fetch(API_URL, {
             document.getElementById('printCargos').innerText = cargosArr.length > 0 ? cargosArr.join(", ") : "Nenhum cargo selecionado";
         }
 
-function atualizarPerfilVoluntario(e) {
+        function atualizarPerfilVoluntario(e) {
             e.preventDefault();
             const statusDiv = document.getElementById('mensagemStatus');
 
@@ -407,7 +407,6 @@ function atualizarPerfilVoluntario(e) {
                 return;
             }
 
-            // Validação estrita de idade mínima (18 anos)
             const hoje = new Date();
             const dataNasc = new Date(nascimento + "T00:00:00");
             let idade = hoje.getFullYear() - dataNasc.getFullYear();
@@ -471,7 +470,7 @@ function atualizarPerfilVoluntario(e) {
             });
         }
 
-async function gerarPdfTermoLegal() {
+        async function gerarPdfTermoLegal() {
             const hoje = new Date();
             const opcoes = { day: 'numeric', month: 'long', year: 'numeric' };
             document.getElementById('dataAtualExtenso').innerText = hoje.toLocaleDateString('pt-BR', opcoes);
@@ -494,8 +493,6 @@ async function gerarPdfTermoLegal() {
             });
 
             const elemento = document.getElementById('termoImpressaoContainer');
-
-            // Posiciona fora da área visível sem afetar a rolagem da tela
             elemento.style.position = 'fixed';
             elemento.style.left = '-10000px';
             elemento.style.top = '0';
@@ -505,11 +502,16 @@ async function gerarPdfTermoLegal() {
 
             const imgLogo = document.getElementById('logoTermoPdf');
             if (imgLogo && !imgLogo.complete) {
-                await new Promise(resolve => {
-                    imgLogo.onload = resolve;
-                    imgLogo.onerror = resolve;
-                });
+                await Promise.race([
+                    new Promise(resolve => {
+                        imgLogo.onload = resolve;
+                        imgLogo.onerror = resolve;
+                    }),
+                    new Promise(resolve => setTimeout(resolve, 1500))
+                ]);
             }
+
+            await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 100)));
 
             const nomeSeguro = (nomeVoluntarioAtual || "Voluntario").replace(/[^a-zA-ZÀ-ÿ0-9]/g, "_");
             const nomeArquivo = `PBS-${nomeSeguro}.pdf`;
@@ -521,6 +523,7 @@ async function gerarPdfTermoLegal() {
                 html2canvas:  {
                     scale: 2,
                     useCORS: true,
+                    backgroundColor: '#ffffff',
                     x: 0,
                     y: 0,
                     scrollX: 0,
@@ -542,10 +545,13 @@ async function gerarPdfTermoLegal() {
             try {
                 await html2pdf().from(elemento).set(opt).save();
             } finally {
-                restaurarElemento();
+                setTimeout(restaurarElemento, 300);
             }
         }
     </script>
 </body>
 </html>
 <!-- © Prof. Esp. Marcelo Xavier Travassos - SISTEMAS iPeC. -->
+```[cite: 13]
+
+Assim que você salvar e testar a geração do PDF, me avise se saiu tudo certinho ou se quer ajustar mais alguma coisa!
